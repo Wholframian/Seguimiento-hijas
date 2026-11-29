@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { POO_COLORS, type PooColor } from './firstDays'
+import { LACT_LEVELS, type LactLevel } from './lactancia'
 import type { Entry, Kind } from './types'
 
 /** Icono de pañal (no existe emoji de pañal). Se dibuja al tamaño del texto, como un emoji. */
@@ -124,6 +125,10 @@ export function describe(e: Entry): string {
       break
     case 'note':
       if (d.milestone) parts.push('⭐ Hito')
+      if (d.lactancia) {
+        parts.push(`🤱 Consulta lactancia: ${d.lactancia.product}`)
+        if (LACT_LEVELS[d.lactancia.level as LactLevel]) parts.push(LACT_LEVELS[d.lactancia.level as LactLevel].label.toLowerCase())
+      }
       break
   }
   return parts.filter(Boolean).join(' · ')
