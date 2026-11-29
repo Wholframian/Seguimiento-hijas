@@ -1,5 +1,6 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import type { Child, Entry, Household, Member, NewEntry } from './types'
+import type { LactResult, LactSuggestion } from './lactancia'
 
 export interface User { id: string; email: string }
 
@@ -24,11 +25,21 @@ export interface Api {
   updateEntry(id: string, e: Partial<NewEntry>): Promise<void>
   deleteEntry(id: string): Promise<void>
   subscribe(hid: string, cb: () => void): () => void
+  /** Búsqueda en e-lactancia.org a través de la Edge Function «elactancia». */
+  lactSuggest(q: string): Promise<LactSuggestion[]>
+  lactTerm(id: number, type: string): Promise<LactResult>
 }
 
 function check<T>(r: { data: T; error: any }): T {
   if (r.error) throw new Error(r.error.message)
   return r.data
+}
+
+async function invokeLact(sb: SupabaseClient, body: Record<string, unknown>): Promise<any> {
+  const { data, error } = await sb.functions.invoke('elactancia', { body })
+  if (error) throw new Error('No se pudo consultar e-lactancia ahora mismo')
+  if (data?.error) throw new Error(data.error)
+  return data
 }
 
 function supabaseApi(sb: SupabaseClient): Api {
@@ -108,6 +119,8 @@ function supabaseApi(sb: SupabaseClient): Api {
         .subscribe()
       return () => { sb.removeChannel(ch) }
     },
+    async lactSuggest(q) { return invokeLact(sb, { q }) },
+    async lactTerm(id, type) { return invokeLact(sb, { id, type }) },
   }
 }
 
@@ -164,6 +177,9 @@ function demoApi(): Api {
     async updateEntry(eid, e) { db.entries = db.entries.map((x) => (x.id === eid ? { ...x, ...e } : x)); save() },
     async deleteEntry(eid) { db.entries = db.entries.filter((x) => x.id !== eid); save() },
     subscribe(_h, cb) { listeners.add(cb); return () => listeners.delete(cb) },
+    // En desarrollo, las pruebas pueden simular la Edge Function con window.__lactMock.
+    async lactSuggest(q) { const m = import.meta.env.DEV && (window as any).__lactMock; if (m) return m.suggest(q); throw new Error('La búsqueda en e-lactancia no funciona en modo demostración') },
+    async lactTerm(id, type) { const m = import.meta.env.DEV && (window as any).__lactMock; if (m) return m.term(id, type); throw new Error('La búsqueda en e-lactancia no funciona en modo demostración') },
   }
 }
 

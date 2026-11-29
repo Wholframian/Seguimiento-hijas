@@ -319,3 +319,14 @@ summary::-webkit-details-marker { display: none; }
 .lact-actions a { color: var(--accent); font-weight: 600; }
 .lact-filter { width: 100%; }
 .lact-credit a { color: inherit; }
+.lact-sug { display: flex; flex-direction: column; gap: 2px; margin-top: -4px; }
+.lact-sug-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; text-align: left; padding: 11px 12px; border-radius: 12px; }
+.lact-sug-item:hover, .lact-sug-item:focus-visible { background: var(--soft); }
+.lact-sug-item small { color: var(--muted); font-size: 12px; white-space: nowrap; }
+.lact-result-head { display: flex; flex-direction: column; gap: 4px; padding: 14px; border-radius: 14px; background: color-mix(in srgb, var(--c) 14%, var(--card)); border-left: 5px solid var(--c); }
+.lact-result-head b { font-size: 18px; }
+.lact-level-big { font-size: 20px; font-weight: 700; color: color-mix(in srgb, var(--c) 80%, var(--text)); }
+.lact-components { gap: 6px; }
+.lact-comp { display: flex; justify-content: space-between; align-items: center; gap: 8px; color: inherit; text-decoration: none; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.lact-summary { display: flex; flex-direction: column; gap: 8px; font-size: 14px; color: var(--muted); max-height: 9.5em; overflow: hidden; -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); }
+.lact-open { text-align: center; text-decoration: none; color: var(--text); }
