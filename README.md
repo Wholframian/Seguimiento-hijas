@@ -34,3 +34,19 @@ Sin configurar Supabase arranca en **modo demostración** (datos solo en ese nav
 
 La seguridad la pone la base de datos (Row Level Security): cada persona solo ve los datos de su familia.
 La clave *anon* es pública por diseño; nunca uses la clave *service_role* en la app.
+
+## Consultas de lactancia (e-lactancia.org)
+
+La pestaña **Lactancia** busca en [e-lactancia.org](https://www.e-lactancia.org/) (APILAM) sin salir de la app.
+Como e-lactancia no tiene API pública ni deja que otras webs le pregunten desde el navegador,
+la app usa una Edge Function de Supabase como intermediario: `supabase/functions/elactancia/index.ts`.
+Solo pregunta cuando alguien busca y no guarda ni copia su base de datos.
+
+Para instalarla (una sola vez):
+
+1. En el panel de Supabase del proyecto, ve a **Edge Functions** → **Deploy a new function** → **Via Editor**.
+2. Ponle de nombre exactamente `elactancia`.
+3. Borra el código de ejemplo, pega el contenido de `supabase/functions/elactancia/index.ts` y pulsa **Deploy function**.
+4. Deja activada la opción **Verify JWT** (así solo la pueden usar quienes han iniciado sesión en la app).
+
+Si la función no está instalada o e-lactancia cambia su web, la app muestra un enlace para buscar en internet.

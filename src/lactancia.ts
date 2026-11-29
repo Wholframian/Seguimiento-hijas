@@ -1,10 +1,9 @@
 /**
  * Consultas de compatibilidad con la lactancia en e-lactancia.org (APILAM).
  *
- * e-lactancia no ofrece una API pública ni una página de resultados por texto libre
- * (su buscador solo autocompleta desde su propia web), así que la app no copia ni
- * descarga sus datos: abre la búsqueda en su web y deja guardar el resultado que
- * se ha leído allí, con el enlace a la ficha.
+ * e-lactancia no ofrece una API pública, así que la app pregunta a su web a través
+ * de la Edge Function «elactancia» (supabase/functions/elactancia) solo cuando
+ * alguien busca. No se copia ni se descarga su base de datos.
  */
 
 export type LactLevel = 'compatible' | 'probable' | 'limitada' | 'incompatible'
@@ -19,9 +18,26 @@ export const LACT_LEVELS: Record<LactLevel, { label: string; hint: string; color
 
 export const LACT_ORDER: LactLevel[] = ['compatible', 'probable', 'limitada', 'incompatible']
 
+/** e-lactancia numera los niveles de 0 (compatible) a 3 (incompatible). */
+export const levelFromNum = (n: number | null | undefined): LactLevel | undefined => (n == null ? undefined : LACT_ORDER[n])
+
+export const TERM_TYPES: Record<string, string> = {
+  producto: 'Producto', marca: 'Marca comercial', sinonimo: 'Sinónimo', escritura: 'Otro nombre', grupo: 'Grupo',
+}
+
+export interface LactSuggestion { id: number; type: string; name: string }
+
+export interface LactResult {
+  name: string | null
+  level: number | null
+  summary: string[]
+  components: { level: number; name: string; url: string }[]
+  url: string
+}
+
 export const ELACTANCIA_HOME = 'https://www.e-lactancia.org/'
 
-/** Búsqueda de un término dentro de e-lactancia.org (su web no acepta búsquedas por enlace). */
+/** Plan B si la Edge Function no responde: búsqueda del término en internet. */
 export function searchUrl(term: string): string {
   return 'https://www.google.com/search?q=' + encodeURIComponent(`site:e-lactancia.org ${term.trim()}`)
 }
