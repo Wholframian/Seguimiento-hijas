@@ -3,13 +3,15 @@ import { api, type Membership, type User } from './api'
 import { Login, Setup } from './Auth'
 import type { Child } from './types'
 import { ageText } from './util'
+import { Lactancia } from './Lactancia'
 import { ChildEditor, Charts, History, Settings, Today, type Ctx } from './views'
 
-type Tab = 'today' | 'history' | 'charts' | 'settings'
+type Tab = 'today' | 'history' | 'charts' | 'lactancia' | 'settings'
 const TABS: { id: Tab; icon: string; label: string }[] = [
   { id: 'today', icon: '🏠', label: 'Hoy' },
   { id: 'history', icon: '📅', label: 'Historial' },
   { id: 'charts', icon: '📈', label: 'Gráficas' },
+  { id: 'lactancia', icon: '🤱', label: 'Lactancia' },
   { id: 'settings', icon: '⚙️', label: 'Ajustes' },
 ]
 
@@ -91,9 +93,10 @@ export default function App() {
         {tab === 'today' && <Today ctx={ctx} />}
         {tab === 'history' && <History ctx={ctx} />}
         {tab === 'charts' && <Charts ctx={ctx} />}
+        {tab === 'lactancia' && <Lactancia ctx={ctx} />}
         {tab === 'settings' && <Settings m={m} kids={kids} refresh={refresh} />}
       </main>
-      <nav className="tabs" style={{ ['--k' as any]: TABS.findIndex((t) => t.id === tab) }}>
+      <nav className="tabs" style={{ ['--k' as any]: TABS.findIndex((t) => t.id === tab), ['--n' as any]: TABS.length }}>
         <div className="tabs-in">
         <span className="tab-ind" />
         {TABS.map((t) => (
