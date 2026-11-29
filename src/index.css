@@ -330,3 +330,19 @@ summary::-webkit-details-marker { display: none; }
 .lact-comp { display: flex; justify-content: space-between; align-items: center; gap: 8px; color: inherit; text-decoration: none; padding: 6px 0; border-bottom: 1px solid var(--line); }
 .lact-summary { display: flex; flex-direction: column; gap: 8px; font-size: 14px; color: var(--muted); max-height: 9.5em; overflow: hidden; -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); }
 .lact-open { text-align: center; text-decoration: none; color: var(--text); }
+.lact-alts { background: color-mix(in srgb, #4f9d3a 8%, transparent); border-radius: 14px; padding: 12px; }
+.lact-comp { width: 100%; text-align: left; }
+.lact-actions button { color: var(--accent); font-weight: 600; }
+.lact-actions button.danger { color: var(--danger); font-weight: 400; }
+.lact-summary.full { max-height: none; -webkit-mask-image: none; mask-image: none; }
+.lact-more { padding: 0; align-self: flex-start; }
+.lact-back { padding: 0; align-self: flex-start; text-decoration: none; }
+.lact-scroll { max-height: 320px; overflow-y: auto; }
+.lact-skeleton { display: flex; flex-direction: column; gap: 8px; }
+.lact-skeleton span { height: 16px; border-radius: 8px; background: var(--soft); animation: lact-pulse 1.2s ease-in-out infinite; }
+.lact-skeleton span:first-child { height: 64px; border-radius: 14px; }
+.lact-skeleton span:last-child { width: 60%; }
+@keyframes lact-pulse { 50% { opacity: .45 } }
+.lact-actions { flex-wrap: wrap; gap: 4px 18px; }
+.lact-actions > * { white-space: nowrap; }
+.view > .card { scroll-margin-top: 90px; }

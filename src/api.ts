@@ -1,6 +1,6 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import type { Child, Entry, Household, Member, NewEntry } from './types'
-import type { LactResult, LactSuggestion } from './lactancia'
+import type { LactRef, LactResult, LactSuggestion } from './lactancia'
 
 export interface User { id: string; email: string }
 
@@ -27,7 +27,7 @@ export interface Api {
   subscribe(hid: string, cb: () => void): () => void
   /** Búsqueda en e-lactancia.org a través de la Edge Function «elactancia». */
   lactSuggest(q: string): Promise<LactSuggestion[]>
-  lactTerm(id: number, type: string): Promise<LactResult>
+  lactTerm(ref: LactRef): Promise<LactResult>
 }
 
 function check<T>(r: { data: T; error: any }): T {
@@ -120,7 +120,7 @@ function supabaseApi(sb: SupabaseClient): Api {
       return () => { sb.removeChannel(ch) }
     },
     async lactSuggest(q) { return invokeLact(sb, { q }) },
-    async lactTerm(id, type) { return invokeLact(sb, { id, type }) },
+    async lactTerm(ref) { return invokeLact(sb, ref) },
   }
 }
 
@@ -179,7 +179,7 @@ function demoApi(): Api {
     subscribe(_h, cb) { listeners.add(cb); return () => listeners.delete(cb) },
     // En desarrollo, las pruebas pueden simular la Edge Function con window.__lactMock.
     async lactSuggest(q) { const m = import.meta.env.DEV && (window as any).__lactMock; if (m) return m.suggest(q); throw new Error('La búsqueda en e-lactancia no funciona en modo demostración') },
-    async lactTerm(id, type) { const m = import.meta.env.DEV && (window as any).__lactMock; if (m) return m.term(id, type); throw new Error('La búsqueda en e-lactancia no funciona en modo demostración') },
+    async lactTerm(ref) { const m = import.meta.env.DEV && (window as any).__lactMock; if (m) return m.term(ref); throw new Error('La búsqueda en e-lactancia no funciona en modo demostración') },
   }
 }
 
