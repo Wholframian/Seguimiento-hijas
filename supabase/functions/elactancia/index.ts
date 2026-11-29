@@ -3,7 +3,8 @@
 // e-lactancia no tiene API pública ni permite que otra web le pregunte desde el
 // navegador, así que esta función hace dos cosas, solo cuando alguien busca:
 //   POST { q: "ibupro" }                 -> sugerencias de su buscador
-//   POST { id: 816, type: "producto" }    -> nivel de riesgo y enlace a la ficha
+//   POST { id: 816, type: "producto" }    -> nivel de riesgo, comentario, alternativas y enlace a la ficha
+//   POST { path: "/breastfeeding/ibuprofen/product/" } -> lo mismo a partir del enlace de una ficha
 // No guarda ni copia su base de datos. Contenido de e-lactancia.org bajo CC BY-NC-SA 4.0.
 
 const BASE = 'https://www.e-lactancia.org'
@@ -41,22 +42,36 @@ async function suggest(q: string) {
   return rows.slice(0, 15).map((x) => ({ id: x.id, type: x.term, name: x.term === 'marca' ? (x.nombre_paises || x.nombre) : x.nombre }))
 }
 
-async function term(id: number, type: string) {
-  const r = await get(`/buscar/?term_id=${id}&term_type=${type}`)
+const PATH_RE = /^\/breastfeeding\/[a-z0-9-]+\/(product|tradename|synonym|writing|group)\/?$/
+
+const links = (html: string) => [...html.matchAll(/<a\s+class="link_r(\d)"\s+href="([^"]+)"\s*>([\s\S]*?)<\/a>/g)]
+  .map((m) => ({ level: Number(m[1]), name: text(m[3]), url: BASE + m[2] }))
+
+async function term(path: string) {
+  const r = await get(path)
   const html = await r.text()
   const h1 = html.match(/<h1 class="term-header([^"]*)"[^>]*>([\s\S]*?)<\/h1>/)
   const level = h1?.[1].match(/risk-level(\d)/)?.[1]
   const comment = html.match(/risk-comment-level\d[^"]*"[^>]*>([\s\S]*?)<\/div>/)?.[1]
   // Párrafos del comentario (sin citas), para un resumen corto.
   const paras = comment ? [...comment.matchAll(/<p>([\s\S]*?)<\/p>/g)].map((m) => text(m[1])).filter(Boolean) : []
-  // En marcas comerciales: los componentes y su nivel.
-  const components = [...html.matchAll(/<a\s+class="link_r(\d)"\s+href="([^"]+)">([\s\S]*?)<\/a>/g)]
-    .map((m) => ({ level: Number(m[1]), name: text(m[3]), url: BASE + m[2] }))
+  // Alternativas más seguras (bloque «risk-alt») y, en marcas comerciales, los componentes.
+  const altAt = html.indexOf('risk-alt')
+  const altBlock = altAt < 0 ? '' : html.slice(altAt, html.indexOf('</ul>', altAt) + 5)
+  let components = links(altAt < 0 ? html : html.slice(0, altAt))
+  // En grupos: los productos del grupo con su nivel.
+  if (!components.length) {
+    components = [...html.matchAll(/<li class="risk-level(\d)-tag[^"]*"[^>]*>\s*<a[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)]
+      .slice(0, 200).map((m) => ({ level: Number(m[1]), name: text(m[3]), url: BASE + m[2] }))
+  }
+  const alternatives = links(altBlock)
   return {
     name: h1 ? text(h1[2]) : null,
     level: level != null ? Number(level) : null,
     summary: paras.slice(0, 3),
+    comment: paras.slice(0, 40),
     components,
+    alternatives,
     url: r.url,
   }
 }
@@ -71,7 +86,10 @@ Deno.serve(async (req) => {
     }
     const id = Number(body.id)
     if (Number.isInteger(id) && id > 0 && TYPES.includes(body.type)) {
-      return new Response(JSON.stringify(await term(id, body.type)), { headers })
+      return new Response(JSON.stringify(await term(`/buscar/?term_id=${id}&term_type=${body.type}`)), { headers })
+    }
+    if (typeof body.path === 'string' && PATH_RE.test(body.path)) {
+      return new Response(JSON.stringify(await term(body.path)), { headers })
     }
     return new Response(JSON.stringify({ error: 'Petición no válida' }), { status: 400, headers })
   } catch (e) {

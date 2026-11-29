@@ -27,12 +27,27 @@ export const TERM_TYPES: Record<string, string> = {
 
 export interface LactSuggestion { id: number; type: string; name: string }
 
+export interface LactLink { level: number; name: string; url: string }
+
 export interface LactResult {
   name: string | null
   level: number | null
   summary: string[]
-  components: { level: number; name: string; url: string }[]
+  /** Comentario completo, por párrafos (versiones nuevas de la función). */
+  comment?: string[]
+  components: LactLink[]
+  alternatives?: LactLink[]
   url: string
+}
+
+/** Qué ficha pedir: por resultado del buscador o por el enlace de la ficha. */
+export type LactRef = { id: number; type: string } | { path: string }
+
+/** Convierte un enlace de e-lactancia en la ruta que acepta la función. */
+export function refFromUrl(u: string): LactRef | null {
+  if (!isELactanciaUrl(u)) return null
+  const path = new URL(u).pathname
+  return /^\/breastfeeding\/[a-z0-9-]+\/(product|tradename|synonym|writing|group)\/?$/.test(path) ? { path } : null
 }
 
 export const ELACTANCIA_HOME = 'https://www.e-lactancia.org/'
