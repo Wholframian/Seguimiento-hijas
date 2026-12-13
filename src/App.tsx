@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
-import { CalendarDays, ChartLine, HandHeart, House, Settings as SettingsIcon } from 'lucide-react'
 import { api, type Membership, type User } from './api'
 import { Login, Setup } from './Auth'
 import type { Child } from './types'
@@ -9,11 +8,11 @@ import { ChildEditor, Charts, History, Settings, Today, type Ctx } from './views
 
 type Tab = 'today' | 'history' | 'charts' | 'lactancia' | 'settings'
 const TABS: { id: Tab; icon: ReactNode; label: string }[] = [
-  { id: 'today', icon: <House />, label: 'Hoy' },
-  { id: 'history', icon: <CalendarDays />, label: 'Historial' },
-  { id: 'charts', icon: <ChartLine />, label: 'Gráficas' },
-  { id: 'lactancia', icon: <HandHeart />, label: 'Lactancia' },
-  { id: 'settings', icon: <SettingsIcon />, label: 'Ajustes' },
+  { id: 'today', icon: '🏠', label: 'Hoy' },
+  { id: 'history', icon: '📅', label: 'Historial' },
+  { id: 'charts', icon: '📈', label: 'Gráficas' },
+  { id: 'lactancia', icon: '🤱', label: 'Lactancia' },
+  { id: 'settings', icon: '⚙️', label: 'Ajustes' },
 ]
 
 const store = {

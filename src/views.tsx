@@ -3,8 +3,7 @@ import { api, type Membership } from './api'
 import { BarChart, DayStrip, fmtAge, fmtNum, GrowthChart, LineChart, RangeBar, Ring, StripLegend, useCountUp, type Bar } from './charts'
 import { EntryForm } from './EntryForm'
 import { describe, fmtDuration, KIND_ORDER, KINDS, minutesBetween, POO_COLOR } from './kinds'
-import { Brain, ChevronLeft, ChevronRight, Copy, Check, Moon, Plus, Ruler, Scale, Siren, Square, Sun, Thermometer, TriangleAlert } from 'lucide-react'
-import { PooIcon } from './icons'
+import { ChevronLeft, ChevronRight, Copy, Check, Plus, Square } from 'lucide-react'
 import { avg, dayStats, NIGHT_END, NIGHT_START, type DayStats } from './stats'
 import type { Child, Entry, Kind, NewEntry } from './types'
 import { addDays, ageText, fmtDayTitle, fmtTime, startOfDay, timeAgo } from './util'
@@ -101,7 +100,7 @@ function DaySummary({ s, stage, partial }: { s: DayStats; stage: Stage | null; p
   const feedBits = [s.breast && `${s.breast} pecho`, s.bottle && `${s.bottle} biberón`, s.solid && `${s.solid} sólidos`, s.ml && `${s.ml} ml`].filter(Boolean).join(' · ')
   const tiles: { icon: ReactNode; v: number; l: string; sub?: string; color: string }[] = [
     { icon: KINDS.feed.icon, v: s.feeds, l: plural(s.feeds, 'comida', 'comidas'), sub: feedBits || undefined, color: KINDS.feed.color },
-    { icon: <PooIcon size="1em" />, v: s.poo, l: plural(s.poo, 'caca', 'cacas'), color: POO_COLOR },
+    { icon: '💩', v: s.poo, l: plural(s.poo, 'caca', 'cacas'), color: POO_COLOR },
     { icon: KINDS.diaper.icon, v: s.diapers, l: plural(s.diapers, 'pañal', 'pañales'), sub: s.pee ? `${s.pee} con pis` : undefined, color: KINDS.diaper.color },
   ]
   if (s.baths) tiles.push({ icon: KINDS.bath.icon, v: s.baths, l: plural(s.baths, 'baño', 'baños'), color: KINDS.bath.color })
@@ -116,12 +115,12 @@ function DaySummary({ s, stage, partial }: { s: DayStats; stage: Stage | null; p
         </Ring>
         <div className="sleep-split">
           <div>
-            <span className="muted with-ic"><Moon size="1em" /> Nocturno</span>
+            <span className="muted">🌙 Nocturno</span>
             <b><Num v={s.night} fmt={hm} /></b>
             <div className="split-bar"><span style={{ width: `${s.sleep ? (s.night / s.sleep) * 100 : 0}%`, background: KINDS.sleep.color }} /></div>
           </div>
           <div>
-            <span className="muted with-ic"><Sun size="1em" /> Diurno{s.naps ? ` · ${s.naps} ${plural(s.naps, 'siesta', 'siestas')}` : ''}</span>
+            <span className="muted">☀️ Diurno{s.naps ? ` · ${s.naps} ${plural(s.naps, 'siesta', 'siestas')}` : ''}</span>
             <b><Num v={s.daySleep} fmt={hm} /></b>
             <div className="split-bar"><span style={{ width: `${s.sleep ? (s.daySleep / s.sleep) * 100 : 0}%`, background: '#f2cc8f' }} /></div>
           </div>
@@ -217,8 +216,8 @@ function WhoCard({ child, stage, months, s, partial, growth }: { child: Child; s
           </div>
         </div>
       )}
-      <GrowthRow label="Peso" icon={<Scale size="1em" />} metric="weight_kg" unit="kg" months={months} last={lastOf('weight_kg')} />
-      <GrowthRow label="Talla" icon={<Ruler size="1em" />} metric="height_cm" unit="cm" months={months} last={lastOf('height_cm')} />
+      <GrowthRow label="Peso" icon="⚖️" metric="weight_kg" unit="kg" months={months} last={lastOf('weight_kg')} />
+      <GrowthRow label="Talla" icon="📏" metric="height_cm" unit="cm" months={months} last={lastOf('height_cm')} />
       <details className="sources">
         <summary>Fuentes y notas</summary>
         <ul>{sources.map((x) => <li key={x.url}><a href={x.url} target="_blank" rel="noreferrer">{x.label}</a></li>)}</ul>
@@ -250,9 +249,9 @@ export function FirstDaysGuide({ day }: { day?: number }) {
         <li><span className="swatch" style={{ background: '#6b5a3e' }} /><b>Dura, seca o en bolitas</b> <span className="danger">Y le cuesta mucho expulsarla</span></li>
       </ul>
       <p className="muted"><b className="ink">El pis.</b> {PEE_HINT}</p>
-      <h4 className="with-ic"><TriangleAlert size="1em" /> Llama a tu matrona o pediatra si…</h4>
+      <h4>⚠️ Llama a tu matrona o pediatra si…</h4>
       <ul className="alerts">{ALERT_SIGNS.map((a) => <li key={a}>{a}</li>)}</ul>
-      <p className="emergency with-ic"><Siren size="1em" /> <span>{EMERGENCY}</span></p>
+      <p className="emergency">🚑 {EMERGENCY}</p>
       <details className="sources">
         <summary>Fuentes y notas</summary>
         <ul>{FIRST_DAYS_SOURCES.map((x) => <li key={x.url}><a href={x.url} target="_blank" rel="noreferrer">{x.label}</a></li>)}</ul>
@@ -275,7 +274,7 @@ function FirstDaysCard({ child, day, s, entries, partial }: { child: Child; day:
   const rows: { icon: ReactNode; label: string; v: number; goal: number | null; goalText: string; color: string }[] = [
     { icon: KINDS.feed.icon, label: 'Tomas', v: s.feeds, goal: g.feeds, goalText: `al menos ${g.feeds}`, color: KINDS.feed.color },
     { icon: KINDS.diaper.icon, label: 'Pises', v: s.pee, goal: g.pee, goalText: day >= 4 ? '6 a 8' : `${g.pee}`, color: KINDS.diaper.color },
-    { icon: <PooIcon size="1em" />, label: 'Cacas', v: s.poo, goal: g.poo, goalText: g.pooText, color: POO_COLOR },
+    { icon: '💩', label: 'Cacas', v: s.poo, goal: g.poo, goalText: g.pooText, color: POO_COLOR },
   ]
   return (
     <section className="card first-card">
@@ -300,7 +299,7 @@ function FirstDaysCard({ child, day, s, entries, partial }: { child: Child; day:
       <p className="muted first-looks">Caca esperada: <b className="ink">{g.pooLooks}</b></p>
       {alerts.length > 0 && (
         <div className="alert-box">
-          <b className="with-ic"><TriangleAlert size="1em" /> Para comentar con la matrona o pediatra</b>
+          <b>⚠️ Para comentar con la matrona o pediatra</b>
           <ul>{alerts.map((a) => <li key={a}>{a}</li>)}</ul>
         </div>
       )}
@@ -409,7 +408,7 @@ function MiniStats({ s }: { s: DayStats }) {
   if (s.sleep) bits.push([KINDS.sleep.icon, hm(s.sleep)])
   if (s.feeds) bits.push([KINDS.feed.icon, String(s.feeds)])
   if (s.diapers) bits.push([KINDS.diaper.icon, String(s.diapers)])
-  if (s.poo) bits.push([<PooIcon key="poo" size="1em" />, String(s.poo)])
+  if (s.poo) bits.push(['💩', String(s.poo)])
   if (s.maxTemp !== null) bits.push([KINDS.temperature.icon, `${s.maxTemp.toFixed(1)}°`])
   return <span className="mini">{bits.map(([i, v], k) => <span key={k}>{i} {v}</span>)}</span>
 }
@@ -456,7 +455,7 @@ export function History({ ctx }: { ctx: Ctx }) {
           <div className="tiles four">
             <div className="tile" style={{ ['--c' as any]: KINDS.sleep.color }}><span className="tile-icon">{KINDS.sleep.icon}</span><b><Num v={avgs.sleep} fmt={hm} /></b><span>sueño</span></div>
             <div className="tile" style={{ ['--c' as any]: KINDS.feed.color }}><span className="tile-icon">{KINDS.feed.icon}</span><b><Num v={avgs.feeds * 10} fmt={(x) => fmtNum(x / 10)} /></b><span>comidas</span></div>
-            <div className="tile" style={{ ['--c' as any]: POO_COLOR }}><span className="tile-icon"><PooIcon size="1em" /></span><b><Num v={avgs.poo * 10} fmt={(x) => fmtNum(x / 10)} /></b><span>cacas</span></div>
+            <div className="tile" style={{ ['--c' as any]: POO_COLOR }}><span className="tile-icon">💩</span><b><Num v={avgs.poo * 10} fmt={(x) => fmtNum(x / 10)} /></b><span>cacas</span></div>
             <div className="tile" style={{ ['--c' as any]: KINDS.diaper.color }}><span className="tile-icon">{KINDS.diaper.icon}</span><b><Num v={avgs.diapers * 10} fmt={(x) => fmtNum(x / 10)} /></b><span>pañales</span></div>
           </div>
         </div>
@@ -579,9 +578,9 @@ function Growth({ ctx, months }: { ctx: Ctx; months: number | null }) {
     return { t, v: Number(e.data[key]), m: ageInMonths(birth, new Date(t)) ?? 0 }
   })
   const charts: { key: Metric; title: string; icon: ReactNode; unit: string; color: string }[] = [
-    { key: 'weight_kg', title: 'Peso', icon: <Scale size="1em" />, unit: 'kg', color: KINDS.growth.color },
-    { key: 'height_cm', title: 'Talla', icon: <Ruler size="1em" />, unit: 'cm', color: '#457b9d' },
-    { key: 'head_cm', title: 'Perímetro de cabeza', icon: <Brain size="1em" />, unit: 'cm', color: '#b5838d' },
+    { key: 'weight_kg', title: 'Peso', icon: '⚖️', unit: 'kg', color: KINDS.growth.color },
+    { key: 'height_cm', title: 'Talla', icon: '📏', unit: 'cm', color: '#457b9d' },
+    { key: 'head_cm', title: 'Perímetro de cabeza', icon: '🧠', unit: 'cm', color: '#b5838d' },
   ]
   return (
     <>
@@ -627,7 +626,7 @@ function Health({ ctx }: { ctx: Ctx }) {
   return (
     <>
       <div className="card chart-card">
-        <div className="card-head"><h3 className="with-ic"><span className="h-ic" style={{ ['--c' as any]: KINDS.temperature.color }}><Thermometer size="1em" /></span>Temperatura</h3>{fevers > 0 && <span className="status high">{fevers} con fiebre</span>}</div>
+        <div className="card-head"><h3 className="with-ic"><span className="h-ic" style={{ ['--c' as any]: KINDS.temperature.color }}>{KINDS.temperature.icon}</span>Temperatura</h3>{fevers > 0 && <span className="status high">{fevers} con fiebre</span>}</div>
         <LineChart points={pts} unit="°C" color={KINDS.temperature.color} refLine={38} />
         <p className="muted small">La línea discontinua marca 38 °C.</p>
       </div>

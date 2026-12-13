@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Check, HandHeart, ShieldCheck } from 'lucide-react'
 import { api } from './api'
 import {
   ELACTANCIA_HOME, isELactanciaUrl, LACT_LEVELS, LACT_ORDER, levelFromNum, refFromUrl, searchUrl, TERM_TYPES,
@@ -170,7 +169,7 @@ export function Lactancia({ ctx }: { ctx: Ctx }) {
   return (
     <div className="view">
       <div className="card stack" ref={top}>
-        <div className="card-head"><h3 className="with-ic"><span className="h-ic"><HandHeart size="1em" /></span>¿Es compatible con la lactancia?</h3></div>
+        <div className="card-head"><h3 className="with-ic"><span className="h-ic">🤱</span>¿Es compatible con la lactancia?</h3></div>
         <p className="muted">Busca un medicamento, planta, enfermedad o producto. La respuesta viene de <b>e-lactancia.org</b>, la web de APILAM.</p>
         <form className="lact-search" onSubmit={(e) => { e.preventDefault(); submit() }}>
           <input ref={input} value={q} onChange={(e) => { setQ(e.target.value); setStack([]); setResult(null); setSaved(false); setErr(null) }} placeholder="Ibuprofeno, manzanilla…" enterKeyHint="search" autoComplete="off" />
@@ -207,7 +206,7 @@ export function Lactancia({ ctx }: { ctx: Ctx }) {
             </div>
 
             {level && level !== 'compatible' && alternatives.length > 0 && <div className="stack lact-components lact-alts">
-              <span className="field-label with-ic"><ShieldCheck size="1em" /> Alternativas más seguras según e-lactancia</span>
+              <span className="field-label">✅ Alternativas más seguras según e-lactancia</span>
               <div><LinkList items={alternatives} onOpen={openLink} /></div>
               <small className="muted">Consulta con tu médico o farmacéutico antes de cambiar un tratamiento.</small>
             </div>}
@@ -223,7 +222,7 @@ export function Lactancia({ ctx }: { ctx: Ctx }) {
             </>}
 
             <a className="secondary lact-open" href={result.url} target="_blank" rel="noopener noreferrer">Ver ficha completa en e-lactancia ↗</a>
-            {saved ? <p className="ok with-ic"><Check size="1em" /> Guardada en tus consultas</p> : <>
+            {saved ? <p className="ok">✓ Guardada en tus consultas</p> : <>
               <label>Notas (opcional)<textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Para qué era, dosis, quién lo recomendó…" /></label>
               <button className="primary" disabled={busy} onClick={save}>Guardar consulta</button>
             </>}

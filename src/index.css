@@ -94,14 +94,14 @@ main { padding: 0 16px; }
 .tabs { position: fixed; bottom: 0; left: 0; right: 0; display: flex; justify-content: center; background: color-mix(in srgb, var(--card) 86%, transparent); backdrop-filter: saturate(1.6) blur(16px); -webkit-backdrop-filter: saturate(1.6) blur(16px); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); z-index: 6; }
 .tabs button { flex: 1; max-width: 160px; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 9px 0 10px; font-size: 11px; font-weight: 500; letter-spacing: .01em; color: var(--muted); }
 .tabs button span { display: grid; place-items: center; height: 30px; }
-.tabs button svg { width: 22px; height: 22px; stroke-width: 1.8; }
+.tabs button span { font-size: 22px; line-height: 1; filter: grayscale(1); opacity: .55; transition: filter .3s, opacity .3s, transform .3s var(--spring); }
 .tabs button.on { color: var(--accent); font-weight: 600; }
-.tabs button.on svg { stroke-width: 2.2; }
+.tabs button.on span { filter: none; opacity: 1; transform: translateY(-1px) scale(1.06); }
 
-/* Icono de tipo de registro: cuadrado redondeado tintado con el color del tipo */
-.kind-dot { --c: var(--accent); width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; font-size: 18px; flex-shrink: 0; color: var(--c); background: color-mix(in srgb, var(--c) 14%, var(--card)); }
-.kind-dot.big { width: 42px; height: 42px; border-radius: 13px; font-size: 21px; }
-.h-ic { --c: var(--accent); width: 28px; height: 28px; border-radius: 9px; display: inline-grid; place-items: center; font-size: 15px; color: var(--c); background: color-mix(in srgb, var(--c) 14%, var(--card)); margin-right: 4px; }
+/* Icono de tipo de registro: emoji sobre círculo con el color del tipo */
+.kind-dot { --c: var(--accent); width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-size: 18px; line-height: 1; flex-shrink: 0; background: var(--c); background-image: linear-gradient(160deg, rgb(255 255 255 / .22), rgb(255 255 255 / 0) 60%); box-shadow: 0 2px 6px color-mix(in srgb, var(--c) 30%, transparent); }
+.kind-dot.big { width: 50px; height: 50px; font-size: 25px; }
+.h-ic { --c: var(--accent); width: 30px; height: 30px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 15px; line-height: 1; background: color-mix(in srgb, var(--c) 18%, var(--card)); margin-right: 4px; }
 h3.with-ic { gap: 8px; }
 .quick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 @media (min-width: 620px) { .quick { grid-template-columns: repeat(5, 1fr); } }
@@ -111,7 +111,7 @@ h3.with-ic { gap: 8px; }
 .quick-btn:active { transform: scale(.97); }
 .lasts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .last { background: var(--card); border-radius: var(--r); padding: 10px 12px 11px; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 2px 7px; box-shadow: var(--shadow); border: var(--border); min-width: 0; }
-.last .kind-dot { width: 24px; height: 24px; border-radius: 7px; font-size: 13px; }
+.last .kind-dot { width: 26px; height: 26px; font-size: 14px; box-shadow: none; }
 .last small { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .last b { grid-column: 1 / -1; margin-top: 4px; font-size: 15px; letter-spacing: -.01em; font-variant-numeric: tabular-nums; line-height: 1.25; }
 .timer { display: flex; align-items: center; gap: 12px; background: color-mix(in srgb, var(--c) 8%, var(--card)); border: 1px solid color-mix(in srgb, var(--c) 35%, transparent); border-radius: var(--r); padding: 12px; box-shadow: var(--shadow); }
 .timer > div { flex: 1; }
@@ -194,7 +194,6 @@ button:active:not(:disabled) { transform: scale(.96); }
 .tabs button { position: relative; z-index: 1; max-width: none; }
 .tab-ind { position: absolute; top: 9px; height: 30px; left: 0; width: calc(100% / var(--n, 4)); display: flex; justify-content: center; transform: translateX(calc(var(--k) * 100%)); transition: transform .4s var(--spring); pointer-events: none; }
 .tab-ind::before { content: ''; width: 56px; height: 100%; border-radius: 999px; background: color-mix(in srgb, var(--accent) 14%, transparent); }
-.tabs button span { transition: transform .3s var(--spring); }
 
 /* Segmentado con indicador */
 .seg.big { position: relative; }
@@ -236,14 +235,14 @@ button:active:not(:disabled) { transform: scale(.96); }
 @media (max-width: 380px) { .tiles.four { grid-template-columns: repeat(2, 1fr); } }
 .tiles.four .tile b { font-size: 19px; white-space: nowrap; }
 .tile { background: color-mix(in srgb, var(--c) 7%, var(--card)); border: 1px solid color-mix(in srgb, var(--c) 14%, transparent); border-radius: var(--r-sm); padding: 10px 11px; display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-.tile-icon { font-size: 16px; color: var(--c); display: flex; margin-bottom: 4px; }
+.tile-icon { font-size: 17px; line-height: 1; display: flex; margin-bottom: 6px; }
 .tile b { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -.02em; line-height: 1.2; }
 .tile > span:not(.tile-icon) { font-size: 13px; color: var(--muted); }
 .tile small { font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .who-row { display: flex; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
 .who-row:first-of-type { border-top: 0; padding-top: 0; }
-.who-icon { width: 30px; height: 30px; border-radius: 9px; background: var(--soft); color: var(--muted); display: grid; place-items: center; flex-shrink: 0; font-size: 15px; }
+.who-icon { width: 32px; height: 32px; border-radius: 50%; background: var(--soft); display: grid; place-items: center; flex-shrink: 0; font-size: 15px; }
 .who-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
 .who-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .who-body p { font-size: 13px; }
