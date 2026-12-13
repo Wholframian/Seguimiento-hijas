@@ -24,7 +24,7 @@ export function Login() {
   return (
     <div className="center-page">
       <div className="card auth">
-        <div className="logo">🌼</div>
+        <img className="logo" src="./icon.svg" alt="" width="64" height="64" />
         <h1>Malen</h1>
         <p className="muted">Tomas, sueño, pañales, salud y más, compartido en familia.</p>
         {api.demo && <p className="banner">Modo demostración: los datos se guardan solo en este navegador.</p>}

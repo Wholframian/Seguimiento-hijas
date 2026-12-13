@@ -1,20 +1,9 @@
 import type { ReactNode } from 'react'
+import { Bath, NotebookPen, Pill, Ruler, Stethoscope, Thermometer, Moon } from 'lucide-react'
+import { BottleIcon, DiaperIcon } from './icons'
 import { POO_COLORS, type PooColor } from './firstDays'
 import { LACT_LEVELS, type LactLevel } from './lactancia'
 import type { Entry, Kind } from './types'
-
-/** Icono de pañal (no existe emoji de pañal). Se dibuja al tamaño del texto, como un emoji. */
-function DiaperIcon() {
-  return (
-    <svg viewBox="1 3.5 22 17" width="1.3em" height="1em" style={{ verticalAlign: '-0.15em' }} aria-label="Pañal" role="img">
-      <path d="M3 6.5h18v3c0 1.8-2.6 3.2-4.6 6-1.2 1.7-2.4 3.3-4.4 3.3s-3.2-1.6-4.4-3.3C5.6 12.7 3 11.3 3 9.5z" fill="#fff" stroke="#5f7f9f" strokeWidth="1.2" strokeLinejoin="round" />
-      <path d="M3 6.5h18v2.6H3z" fill="#cfe3f5" stroke="#5f7f9f" strokeWidth="1.2" strokeLinejoin="round" />
-      <rect x="1.6" y="9.6" width="3.4" height="2.6" rx=".9" fill="#f4a3b4" stroke="#5f7f9f" strokeWidth=".8" />
-      <rect x="19" y="9.6" width="3.4" height="2.6" rx=".9" fill="#f4a3b4" stroke="#5f7f9f" strokeWidth=".8" />
-      <path d="M7.4 11.6c1 2.3 2.3 4.3 4.6 4.3s3.6-2 4.6-4.3" fill="none" stroke="#9fb7cf" strokeWidth="1" strokeLinecap="round" strokeDasharray="1.4 1.2" />
-    </svg>
-  )
-}
 
 export interface KindInfo {
   label: string
@@ -25,16 +14,19 @@ export interface KindInfo {
 }
 
 export const KINDS: Record<Kind, KindInfo> = {
-  feed: { label: 'Toma', icon: '🍼', color: '#f4a261', timed: true },
-  sleep: { label: 'Sueño', icon: '🌙', color: '#7b8cde', timed: true },
-  diaper: { label: 'Pañal', icon: <DiaperIcon />, color: '#8ab17d' },
-  bath: { label: 'Baño', icon: '🛁', color: '#4cc9d0' },
-  temperature: { label: 'Temperatura', icon: '🌡️', color: '#e76f51' },
-  medicine: { label: 'Medicina', icon: '💊', color: '#c77dff' },
-  health: { label: 'Salud', icon: '🩺', color: '#ef476f' },
-  growth: { label: 'Crecimiento', icon: '📏', color: '#2a9d8f' },
-  note: { label: 'Nota', icon: '📝', color: '#b08968' },
+  feed: { label: 'Toma', icon: <BottleIcon size="1em" />, color: '#ec8f4f', timed: true },
+  sleep: { label: 'Sueño', icon: <Moon size="1em" />, color: '#6f7fd8', timed: true },
+  diaper: { label: 'Pañal', icon: <DiaperIcon size="1em" />, color: '#5ea67b' },
+  bath: { label: 'Baño', icon: <Bath size="1em" />, color: '#34a9bd' },
+  temperature: { label: 'Temperatura', icon: <Thermometer size="1em" />, color: '#e2654f' },
+  medicine: { label: 'Medicina', icon: <Pill size="1em" />, color: '#9a6ad8' },
+  health: { label: 'Salud', icon: <Stethoscope size="1em" />, color: '#d9507a' },
+  growth: { label: 'Crecimiento', icon: <Ruler size="1em" />, color: '#2a9d8f' },
+  note: { label: 'Nota', icon: <NotebookPen size="1em" />, color: '#a07c62' },
 }
+
+/** Color de las cacas (no es un tipo de registro, pero se muestra en resúmenes). */
+export const POO_COLOR = '#a47148'
 
 export const KIND_ORDER: Kind[] = ['feed', 'sleep', 'diaper', 'bath', 'temperature', 'medicine', 'health', 'growth', 'note']
 
@@ -124,9 +116,9 @@ export function describe(e: Entry): string {
       if (d.head_cm) parts.push(`cabeza ${d.head_cm} cm`)
       break
     case 'note':
-      if (d.milestone) parts.push('⭐ Hito')
+      if (d.milestone) parts.push('Hito')
       if (d.lactancia) {
-        parts.push(`🤱 Consulta lactancia: ${d.lactancia.product}`)
+        parts.push(`Consulta lactancia: ${d.lactancia.product}`)
         if (LACT_LEVELS[d.lactancia.level as LactLevel]) parts.push(LACT_LEVELS[d.lactancia.level as LactLevel].label.toLowerCase())
       }
       break
