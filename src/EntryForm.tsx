@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { X } from 'lucide-react'
 import { POO_COLORS, type PooColor } from './firstDays'
 import { DIAPER_TYPES, FEED_TYPES, HEALTH_TYPES, KINDS, TEMP_METHODS } from './kinds'
 import type { Entry, Kind, NewEntry } from './types'
@@ -58,9 +59,9 @@ export function EntryForm({ kind, childId, entry, onSave, onDelete, onClose }: P
     <div className={closing ? 'sheet-bg closing' : 'sheet-bg'} onClick={close}>
       <div className="sheet" onClick={(e) => e.stopPropagation()}>
         <div className="sheet-head">
-          <span className="kind-dot" style={{ background: info.color }}>{info.icon}</span>
+          <span className="kind-dot" style={{ ['--c' as any]: info.color }}>{info.icon}</span>
           <h2>{entry ? 'Editar' : 'Nuevo'}: {info.label.toLowerCase()}</h2>
-          <button className="icon" onClick={close} aria-label="Cerrar">✕</button>
+          <button className="icon" onClick={close} aria-label="Cerrar"><X size={20} /></button>
         </div>
 
         <div className="stack">

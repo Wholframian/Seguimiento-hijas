@@ -2,7 +2,9 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { api, type Membership } from './api'
 import { BarChart, DayStrip, fmtAge, fmtNum, GrowthChart, LineChart, RangeBar, Ring, StripLegend, useCountUp, type Bar } from './charts'
 import { EntryForm } from './EntryForm'
-import { describe, fmtDuration, KIND_ORDER, KINDS, minutesBetween } from './kinds'
+import { describe, fmtDuration, KIND_ORDER, KINDS, minutesBetween, POO_COLOR } from './kinds'
+import { Brain, ChevronLeft, ChevronRight, Copy, Check, Moon, Plus, Ruler, Scale, Siren, Square, Sun, Thermometer, TriangleAlert } from 'lucide-react'
+import { PooIcon } from './icons'
 import { avg, dayStats, NIGHT_END, NIGHT_START, type DayStats } from './stats'
 import type { Child, Entry, Kind, NewEntry } from './types'
 import { addDays, ageText, fmtDayTitle, fmtTime, startOfDay, timeAgo } from './util'
@@ -75,7 +77,7 @@ function EntryRow({ e, onClick, i = 0, date }: { e: Entry; onClick: () => void; 
       {date
         ? <span className="time date">{new Date(e.started_at).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}<small>{new Date(e.started_at).getFullYear() !== new Date().getFullYear() ? new Date(e.started_at).getFullYear() : fmtTime(e.started_at)}</small></span>
         : <span className="time">{fmtTime(e.started_at)}{e.ended_at && <small>{fmtTime(e.ended_at)}</small>}</span>}
-      <span className="kind-dot" style={{ background: info.color }}>{info.icon}</span>
+      <span className="kind-dot" style={{ ['--c' as any]: info.color }}>{info.icon}</span>
       <span className="entry-body">
         <b>{info.label}</b> <span className="muted">{describe(e)}</span>
         {e.note && <span className="entry-note">{e.note}</span>}
@@ -99,7 +101,7 @@ function DaySummary({ s, stage, partial }: { s: DayStats; stage: Stage | null; p
   const feedBits = [s.breast && `${s.breast} pecho`, s.bottle && `${s.bottle} biberón`, s.solid && `${s.solid} sólidos`, s.ml && `${s.ml} ml`].filter(Boolean).join(' · ')
   const tiles: { icon: ReactNode; v: number; l: string; sub?: string; color: string }[] = [
     { icon: KINDS.feed.icon, v: s.feeds, l: plural(s.feeds, 'comida', 'comidas'), sub: feedBits || undefined, color: KINDS.feed.color },
-    { icon: '💩', v: s.poo, l: plural(s.poo, 'caca', 'cacas'), color: '#a47148' },
+    { icon: <PooIcon size="1em" />, v: s.poo, l: plural(s.poo, 'caca', 'cacas'), color: POO_COLOR },
     { icon: KINDS.diaper.icon, v: s.diapers, l: plural(s.diapers, 'pañal', 'pañales'), sub: s.pee ? `${s.pee} con pis` : undefined, color: KINDS.diaper.color },
   ]
   if (s.baths) tiles.push({ icon: KINDS.bath.icon, v: s.baths, l: plural(s.baths, 'baño', 'baños'), color: KINDS.bath.color })
@@ -114,12 +116,12 @@ function DaySummary({ s, stage, partial }: { s: DayStats; stage: Stage | null; p
         </Ring>
         <div className="sleep-split">
           <div>
-            <span className="muted">🌙 Nocturno</span>
+            <span className="muted with-ic"><Moon size="1em" /> Nocturno</span>
             <b><Num v={s.night} fmt={hm} /></b>
             <div className="split-bar"><span style={{ width: `${s.sleep ? (s.night / s.sleep) * 100 : 0}%`, background: KINDS.sleep.color }} /></div>
           </div>
           <div>
-            <span className="muted">☀️ Diurno{s.naps ? ` · ${s.naps} ${plural(s.naps, 'siesta', 'siestas')}` : ''}</span>
+            <span className="muted with-ic"><Sun size="1em" /> Diurno{s.naps ? ` · ${s.naps} ${plural(s.naps, 'siesta', 'siestas')}` : ''}</span>
             <b><Num v={s.daySleep} fmt={hm} /></b>
             <div className="split-bar"><span style={{ width: `${s.sleep ? (s.daySleep / s.sleep) * 100 : 0}%`, background: '#f2cc8f' }} /></div>
           </div>
@@ -153,7 +155,7 @@ function Status({ pos }: { pos: 'low' | 'ok' | 'high' }) {
   return <span className={`status ${pos}`}>{POS_TEXT[pos]}</span>
 }
 
-function GrowthRow({ label, icon, metric, unit, months, last }: { label: string; icon: string; metric: Metric; unit: string; months: number; last?: Entry }) {
+function GrowthRow({ label, icon, metric, unit, months, last }: { label: string; icon: ReactNode; metric: Metric; unit: string; months: number; last?: Entry }) {
   const value = last ? Number(last.data[metric]) : null
   const lastMonths = last ? Math.max(0, months - (Date.now() - new Date(last.started_at).getTime()) / 86400000 / 30.4375) : months
   const b = bandAt(metric, value !== null ? lastMonths : months)
@@ -215,8 +217,8 @@ function WhoCard({ child, stage, months, s, partial, growth }: { child: Child; s
           </div>
         </div>
       )}
-      <GrowthRow label="Peso" icon="⚖️" metric="weight_kg" unit="kg" months={months} last={lastOf('weight_kg')} />
-      <GrowthRow label="Talla" icon="📏" metric="height_cm" unit="cm" months={months} last={lastOf('height_cm')} />
+      <GrowthRow label="Peso" icon={<Scale size="1em" />} metric="weight_kg" unit="kg" months={months} last={lastOf('weight_kg')} />
+      <GrowthRow label="Talla" icon={<Ruler size="1em" />} metric="height_cm" unit="cm" months={months} last={lastOf('height_cm')} />
       <details className="sources">
         <summary>Fuentes y notas</summary>
         <ul>{sources.map((x) => <li key={x.url}><a href={x.url} target="_blank" rel="noreferrer">{x.label}</a></li>)}</ul>
@@ -248,9 +250,9 @@ export function FirstDaysGuide({ day }: { day?: number }) {
         <li><span className="swatch" style={{ background: '#6b5a3e' }} /><b>Dura, seca o en bolitas</b> <span className="danger">Y le cuesta mucho expulsarla</span></li>
       </ul>
       <p className="muted"><b className="ink">El pis.</b> {PEE_HINT}</p>
-      <h4>⚠️ Llama a tu matrona o pediatra si…</h4>
+      <h4 className="with-ic"><TriangleAlert size="1em" /> Llama a tu matrona o pediatra si…</h4>
       <ul className="alerts">{ALERT_SIGNS.map((a) => <li key={a}>{a}</li>)}</ul>
-      <p className="emergency">🚑 {EMERGENCY}</p>
+      <p className="emergency with-ic"><Siren size="1em" /> <span>{EMERGENCY}</span></p>
       <details className="sources">
         <summary>Fuentes y notas</summary>
         <ul>{FIRST_DAYS_SOURCES.map((x) => <li key={x.url}><a href={x.url} target="_blank" rel="noreferrer">{x.label}</a></li>)}</ul>
@@ -273,7 +275,7 @@ function FirstDaysCard({ child, day, s, entries, partial }: { child: Child; day:
   const rows: { icon: ReactNode; label: string; v: number; goal: number | null; goalText: string; color: string }[] = [
     { icon: KINDS.feed.icon, label: 'Tomas', v: s.feeds, goal: g.feeds, goalText: `al menos ${g.feeds}`, color: KINDS.feed.color },
     { icon: KINDS.diaper.icon, label: 'Pises', v: s.pee, goal: g.pee, goalText: day >= 4 ? '6 a 8' : `${g.pee}`, color: KINDS.diaper.color },
-    { icon: '💩', label: 'Cacas', v: s.poo, goal: g.poo, goalText: g.pooText, color: '#a47148' },
+    { icon: <PooIcon size="1em" />, label: 'Cacas', v: s.poo, goal: g.poo, goalText: g.pooText, color: POO_COLOR },
   ]
   return (
     <section className="card first-card">
@@ -298,7 +300,7 @@ function FirstDaysCard({ child, day, s, entries, partial }: { child: Child; day:
       <p className="muted first-looks">Caca esperada: <b className="ink">{g.pooLooks}</b></p>
       {alerts.length > 0 && (
         <div className="alert-box">
-          <b>⚠️ Para comentar con la matrona o pediatra</b>
+          <b className="with-ic"><TriangleAlert size="1em" /> Para comentar con la matrona o pediatra</b>
           <ul>{alerts.map((a) => <li key={a}>{a}</li>)}</ul>
         </div>
       )}
@@ -339,18 +341,19 @@ export function Today({ ctx }: { ctx: Ctx }) {
     <div className="view">
       {running.map((e) => (
         <div key={e.id} className="timer" style={{ ['--c' as any]: KINDS[e.kind].color }}>
-          <span className="kind-dot pulse" style={{ background: KINDS[e.kind].color }}>{KINDS[e.kind].icon}</span>
+          <span className="kind-dot pulse" style={{ ['--c' as any]: KINDS[e.kind].color }}>{KINDS[e.kind].icon}</span>
           <div><b>{e.kind === 'sleep' ? 'Durmiendo' : describe({ ...e, ended_at: null }).split(' · ')[0]}</b><br /><span className="muted">desde las {fmtTime(e.started_at)} · {fmtDuration(minutesBetween(e.started_at, null))}</span></div>
-          <button className="primary small" onClick={() => stop(e)}>■ Parar</button>
+          <button className="primary small" onClick={() => stop(e)}><Square size={14} fill="currentColor" /> Parar</button>
         </div>
       ))}
 
+      {isToday && <h3 className="section first">Última vez</h3>}
       {isToday && (
         <div className="lasts">
-          {([['feed', 'Última toma'], ['sleep', 'Último sueño'], ['diaper', 'Último pañal']] as [Kind, string][]).map(([k, label]) => {
+          {([['feed', 'Toma'], ['sleep', 'Sueño'], ['diaper', 'Pañal']] as [Kind, string][]).map(([k, label]) => {
             const l = last(k)
             const value = !l ? '—' : k === 'sleep' && !l.ended_at ? 'durmiendo' : timeAgo(l.ended_at ?? l.started_at)
-            return <div key={k} className="last"><span>{KINDS[k].icon}</span><small>{label}</small><b>{value}</b></div>
+            return <div key={k} className="last"><span className="kind-dot" style={{ ['--c' as any]: KINDS[k].color }}>{KINDS[k].icon}</span><small>{label}</small><b>{value}</b></div>
           })}
         </div>
       )}
@@ -359,16 +362,16 @@ export function Today({ ctx }: { ctx: Ctx }) {
       <div className="quick">
         {KIND_ORDER.map((k, i) => (
           <button key={k} className="quick-btn" style={{ ['--i' as any]: i }} onClick={() => ed.open({ kind: k })}>
-            <span className="kind-dot big" style={{ background: KINDS[k].color }}>{KINDS[k].icon}</span>
+            <span className="kind-dot big" style={{ ['--c' as any]: KINDS[k].color }}>{KINDS[k].icon}</span>
             {KINDS[k].label}
           </button>
         ))}
       </div>
 
       <div className="day-nav">
-        <button className="icon" onClick={() => setDay(addDays(day, -1))} aria-label="Día anterior">‹</button>
+        <button className="icon" onClick={() => setDay(addDays(day, -1))} aria-label="Día anterior"><ChevronLeft size={22} /></button>
         <h3 key={day.getTime()} className="swap">{fmtDayTitle(day)}</h3>
-        <button className="icon" disabled={isToday} onClick={() => setDay(addDays(day, 1))} aria-label="Día siguiente">›</button>
+        <button className="icon" disabled={isToday} onClick={() => setDay(addDays(day, 1))} aria-label="Día siguiente"><ChevronRight size={22} /></button>
       </div>
       {err && <p className="error">{err}</p>}
       {!entries && !err && <div className="skeleton" />}
@@ -406,7 +409,7 @@ function MiniStats({ s }: { s: DayStats }) {
   if (s.sleep) bits.push([KINDS.sleep.icon, hm(s.sleep)])
   if (s.feeds) bits.push([KINDS.feed.icon, String(s.feeds)])
   if (s.diapers) bits.push([KINDS.diaper.icon, String(s.diapers)])
-  if (s.poo) bits.push(['💩', String(s.poo)])
+  if (s.poo) bits.push([<PooIcon key="poo" size="1em" />, String(s.poo)])
   if (s.maxTemp !== null) bits.push([KINDS.temperature.icon, `${s.maxTemp.toFixed(1)}°`])
   return <span className="mini">{bits.map(([i, v], k) => <span key={k}>{i} {v}</span>)}</span>
 }
@@ -453,7 +456,7 @@ export function History({ ctx }: { ctx: Ctx }) {
           <div className="tiles four">
             <div className="tile" style={{ ['--c' as any]: KINDS.sleep.color }}><span className="tile-icon">{KINDS.sleep.icon}</span><b><Num v={avgs.sleep} fmt={hm} /></b><span>sueño</span></div>
             <div className="tile" style={{ ['--c' as any]: KINDS.feed.color }}><span className="tile-icon">{KINDS.feed.icon}</span><b><Num v={avgs.feeds * 10} fmt={(x) => fmtNum(x / 10)} /></b><span>comidas</span></div>
-            <div className="tile" style={{ ['--c' as any]: '#a47148' }}><span className="tile-icon">💩</span><b><Num v={avgs.poo * 10} fmt={(x) => fmtNum(x / 10)} /></b><span>cacas</span></div>
+            <div className="tile" style={{ ['--c' as any]: POO_COLOR }}><span className="tile-icon"><PooIcon size="1em" /></span><b><Num v={avgs.poo * 10} fmt={(x) => fmtNum(x / 10)} /></b><span>cacas</span></div>
             <div className="tile" style={{ ['--c' as any]: KINDS.diaper.color }}><span className="tile-icon">{KINDS.diaper.icon}</span><b><Num v={avgs.diapers * 10} fmt={(x) => fmtNum(x / 10)} /></b><span>pañales</span></div>
           </div>
         </div>
@@ -475,7 +478,7 @@ export function History({ ctx }: { ctx: Ctx }) {
             <div key={t} className={isOpen ? 'day-card open' : 'day-card'} style={{ ['--i' as any]: Math.min(idx, 10) }}>
               <button className="day-head" onClick={() => toggle(t)} aria-expanded={isOpen}>
                 <span className="day-title"><b>{fmtDayTitle(day)}</b><MiniStats s={s} /></span>
-                <span className="chev">›</span>
+                <ChevronRight className="chev" size={20} />
               </button>
               <DayStrip entries={entries!} day={day} compact />
               <div className="collapse"><div>
@@ -514,7 +517,7 @@ function Routine({ ctx, stage }: { ctx: Ctx; stage: Stage | null }) {
   const sleepBars: Bar[] = days.map((d, i) => ({ label: shortDay(d), title: longDay(d), parts: [{ v: stats[i].night, color: KINDS.sleep.color }, { v: stats[i].daySleep, color: '#f2cc8f' }] }))
   const feedBars: Bar[] = days.map((d, i) => ({ label: shortDay(d), title: longDay(d), parts: [{ v: stats[i].breast, color: KINDS.feed.color }, { v: stats[i].bottle, color: '#e9c46a' }, { v: stats[i].solid, color: '#2a9d8f' }] }))
   const mlBars: Bar[] = days.map((d, i) => ({ label: shortDay(d), title: longDay(d), parts: [{ v: stats[i].ml, color: '#e9c46a' }] }))
-  const diaperBars: Bar[] = days.map((d, i) => ({ label: shortDay(d), title: longDay(d), parts: [{ v: stats[i].poo, color: '#a47148' }, { v: stats[i].diapers - stats[i].poo, color: KINDS.diaper.color }] }))
+  const diaperBars: Bar[] = days.map((d, i) => ({ label: shortDay(d), title: longDay(d), parts: [{ v: stats[i].poo, color: POO_COLOR }, { v: stats[i].diapers - stats[i].poo, color: KINDS.diaper.color }] }))
   const anyMl = stats.some((s) => s.ml)
   const avgSleep = avg(withData.map((s) => s.sleep)), avgNight = avg(withData.map((s) => s.night)), avgDay = avg(withData.map((s) => s.daySleep))
   const hFmt = (v: number) => `${Math.round(v / 60)}h`
@@ -522,7 +525,7 @@ function Routine({ ctx, stage }: { ctx: Ctx; stage: Stage | null }) {
     <>
       {seg}
       <div className="card chart-card" style={{ ['--i' as any]: 0 }}>
-        <div className="card-head"><h3>🌙 Sueño por día</h3>{stage?.sleep && <span className="pill">OMS {stage.sleep[0]}–{stage.sleep[1]} h</span>}</div>
+        <div className="card-head"><h3 className="with-ic"><span className="h-ic" style={{ ['--c' as any]: KINDS.sleep.color }}>{KINDS.sleep.icon}</span>Sueño por día</h3>{stage?.sleep && <span className="pill">OMS {stage.sleep[0]}–{stage.sleep[1]} h</span>}</div>
         <div className="kpis">
           <div><b>{hm(avgSleep)}</b><small>media total</small></div>
           <div><b>{hm(avgNight)}</b><small>noche</small></div>
@@ -544,7 +547,7 @@ function Routine({ ctx, stage }: { ctx: Ctx; stage: Stage | null }) {
       </div>
 
       <div className="card chart-card" style={{ ['--i' as any]: 2 }}>
-        <div className="card-head"><h3>🍼 Comidas por día</h3>{stage?.feedRange && <span className="pill">OMS {stage.feedRange[0]}–{stage.feedRange[1]}</span>}</div>
+        <div className="card-head"><h3 className="with-ic"><span className="h-ic" style={{ ['--c' as any]: KINDS.feed.color }}>{KINDS.feed.icon}</span>Comidas por día</h3>{stage?.feedRange && <span className="pill">OMS {stage.feedRange[0]}–{stage.feedRange[1]}</span>}</div>
         <div className="kpis"><div><b>{fmtNum(avg(withData.map((s) => s.feeds)))}</b><small>media al día</small></div>{anyMl && <div><b>{Math.round(avg(withData.map((s) => s.ml)))} ml</b><small>biberón al día</small></div>}</div>
         <BarChart bars={feedBars} band={stage?.feedRange} fmt={(v) => fmtNum(v)} />
         <div className="legend"><span><i style={{ background: KINDS.feed.color }} />Pecho</span><span><i style={{ background: '#e9c46a' }} />Biberón</span><span><i style={{ background: '#2a9d8f' }} />Sólidos</span></div>
@@ -561,7 +564,7 @@ function Routine({ ctx, stage }: { ctx: Ctx; stage: Stage | null }) {
         <div className="card-head"><h3>Pañales por día</h3></div>
         <div className="kpis"><div><b>{fmtNum(avg(withData.map((s) => s.diapers)))}</b><small>pañales</small></div><div><b>{fmtNum(avg(withData.map((s) => s.poo)))}</b><small>cacas</small></div></div>
         <BarChart bars={diaperBars} fmt={(v) => fmtNum(v)} />
-        <div className="legend"><span><i style={{ background: '#a47148' }} />Con caca</span><span><i style={{ background: KINDS.diaper.color }} />Pis o seco</span></div>
+        <div className="legend"><span><i style={{ background: POO_COLOR }} />Con caca</span><span><i style={{ background: KINDS.diaper.color }} />Pis o seco</span></div>
       </div>
     </>
   )
@@ -575,10 +578,10 @@ function Growth({ ctx, months }: { ctx: Ctx; months: number | null }) {
     const t = new Date(e.started_at).getTime()
     return { t, v: Number(e.data[key]), m: ageInMonths(birth, new Date(t)) ?? 0 }
   })
-  const charts: { key: Metric; title: string; unit: string; color: string }[] = [
-    { key: 'weight_kg', title: '⚖️ Peso', unit: 'kg', color: KINDS.growth.color },
-    { key: 'height_cm', title: '📏 Talla', unit: 'cm', color: '#457b9d' },
-    { key: 'head_cm', title: '🧠 Perímetro de cabeza', unit: 'cm', color: '#b5838d' },
+  const charts: { key: Metric; title: string; icon: ReactNode; unit: string; color: string }[] = [
+    { key: 'weight_kg', title: 'Peso', icon: <Scale size="1em" />, unit: 'kg', color: KINDS.growth.color },
+    { key: 'height_cm', title: 'Talla', icon: <Ruler size="1em" />, unit: 'cm', color: '#457b9d' },
+    { key: 'head_cm', title: 'Perímetro de cabeza', icon: <Brain size="1em" />, unit: 'cm', color: '#b5838d' },
   ]
   return (
     <>
@@ -589,7 +592,7 @@ function Growth({ ctx, months }: { ctx: Ctx; months: number | null }) {
         const b = last && birth ? bandAt(c.key, last.m) : null
         return (
           <div key={c.key} className="card chart-card" style={{ ['--i' as any]: i }}>
-            <div className="card-head"><h3>{c.title}</h3>{b && last && <Status pos={position(last.v, b)} />}</div>
+            <div className="card-head"><h3 className="with-ic"><span className="h-ic" style={{ ['--c' as any]: c.color }}>{c.icon}</span>{c.title}</h3>{b && last && <Status pos={position(last.v, b)} />}</div>
             {last && <div className="kpis"><div><b>{fmtNum(last.v)} {c.unit}</b><small>última · {timeAgo(new Date(last.t).toISOString())}</small></div>{pts.length > 1 && <div><b>{last.v - pts[pts.length - 2].v >= 0 ? '+' : ''}{fmtNum(last.v - pts[pts.length - 2].v)} {c.unit}</b><small>desde la anterior</small></div>}</div>}
             {birth
               ? <GrowthChart points={pts} metric={c.key} color={c.color} unit={c.unit} ageNow={months} />
@@ -598,7 +601,7 @@ function Growth({ ctx, months }: { ctx: Ctx; months: number | null }) {
           </div>
         )
       })}
-      <button className="primary" onClick={() => ed.open({ kind: 'growth' })}>+ Añadir medida</button>
+      <button className="primary" onClick={() => ed.open({ kind: 'growth' })}><Plus size={18} /> Añadir medida</button>
       {growth.length > 0 && (
         <>
           <h3 className="section">Medidas</h3>
@@ -624,7 +627,7 @@ function Health({ ctx }: { ctx: Ctx }) {
   return (
     <>
       <div className="card chart-card">
-        <div className="card-head"><h3>🌡️ Temperatura</h3>{fevers > 0 && <span className="status high">{fevers} con fiebre</span>}</div>
+        <div className="card-head"><h3 className="with-ic"><span className="h-ic" style={{ ['--c' as any]: KINDS.temperature.color }}><Thermometer size="1em" /></span>Temperatura</h3>{fevers > 0 && <span className="status high">{fevers} con fiebre</span>}</div>
         <LineChart points={pts} unit="°C" color={KINDS.temperature.color} refLine={38} />
         <p className="muted small">La línea discontinua marca 38 °C.</p>
       </div>
@@ -694,19 +697,19 @@ export function Settings({ m, kids, refresh }: { m: Membership; kids: Child[]; r
       {kids.map((c) => editing === c
         ? <ChildEditor key={c.id} hid={m.household.id} child={c} onDone={() => { setEditing(null); refresh() }} />
         : <button key={c.id} className="entry" onClick={() => setEditing(c)}>
-            <span className="kind-dot" style={{ background: c.color }}>{c.name.charAt(0)}</span>
+            <span className="avatar" style={{ ['--c' as any]: c.color }}>{c.name.charAt(0)}</span>
             <span className="entry-body"><b>{c.name}</b> <span className="muted">{ageText(c.birth_date)}</span></span>
-            <span className="muted">Editar</span>
+            <span className="muted with-ic">Editar <ChevronRight size={18} /></span>
           </button>)}
       {editing === 'new'
         ? <ChildEditor hid={m.household.id} onDone={() => { setEditing(null); refresh() }} />
-        : <button className="secondary" onClick={() => setEditing('new')}>+ Añadir hija</button>}
+        : <button className="secondary" onClick={() => setEditing('new')}><Plus size={18} /> Añadir hija</button>}
 
       <h3 className="section">Familia: {m.household.name}</h3>
       <div className="card stack">
         <p>Para que tu pareja vea y registre lo mismo: que cree su cuenta en esta app, elija <b>Tengo un código</b> y escriba:</p>
         <div className="code">{m.household.invite_code}</div>
-        <button className="secondary" onClick={() => { navigator.clipboard?.writeText(m.household.invite_code); setCopied(true) }}>{copied ? 'Copiado ✓' : 'Copiar código'}</button>
+        <button className="secondary" onClick={() => { navigator.clipboard?.writeText(m.household.invite_code); setCopied(true) }}>{copied ? <><Check size={18} /> Copiado</> : <><Copy size={18} /> Copiar código</>}</button>
         <p className="muted">Miembros: {m.members.map((x) => x.display_name).join(', ')}</p>
       </div>
 
