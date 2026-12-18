@@ -389,3 +389,33 @@ summary::-webkit-details-marker { display: none; }
 .lact-actions { flex-wrap: wrap; gap: 4px 18px; }
 .lact-actions > * { white-space: nowrap; }
 .view > .card { scroll-margin-top: 90px; }
+
+/* Registro rápido: botones grandes que guardan con un toque */
+.quick-panel { gap: 12px; }
+.qgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.qgrid.one { grid-template-columns: 1fr; }
+.qtile { --c: var(--accent); position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 16px 8px 14px; border-radius: var(--r); background: color-mix(in srgb, var(--c) 7%, var(--card)); border: 1px solid color-mix(in srgb, var(--c) 28%, transparent); box-shadow: var(--shadow); text-align: center; transition: transform .15s, box-shadow .2s; }
+.qtile b { font-size: 15px; }
+.qtile small { color: var(--muted); font-size: 12.5px; }
+.qtile:active:not(:disabled) { transform: scale(.97); }
+.qtile:disabled { opacity: .6; }
+.qtile.wide { flex-direction: row; justify-content: flex-start; gap: 14px; padding: 18px 16px; text-align: left; }
+.qtile.wide b { display: block; font-size: 17px; }
+.qtile.wide small { display: block; }
+.qbadge { position: absolute; top: 8px; right: 8px; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: var(--c); color: #fff; }
+.qhint { font-size: 13px; text-align: center; margin: 0; }
+.qamounts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.qamount { display: flex; align-items: baseline; justify-content: center; gap: 3px; padding: 14px 6px; border-radius: var(--r-sm); background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow); }
+.qamount b { font-size: 20px; font-variant-numeric: tabular-nums; }
+.qamount small { color: var(--muted); }
+.qamount.last { border-color: color-mix(in srgb, var(--accent) 60%, transparent); background: color-mix(in srgb, var(--accent) 10%, var(--card)); }
+.qcolors { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.qcolor { display: flex; align-items: center; gap: 8px; padding: 12px; border-radius: var(--r-sm); background: var(--card); border: 1px solid var(--line); font-weight: 500; font-size: 14px; text-align: left; }
+.timer-btns { display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
+.timer-btns button { white-space: nowrap; }
+.secondary.small { padding: 8px 12px; font-size: 14px; }
+.qcolor .swatch { width: 18px; height: 18px; margin-right: 0; }
+.kind-dot.big.duo { font-size: 16px; letter-spacing: -2px; }
+.kind-dot.duo { white-space: nowrap; }
+.qtext { display: flex; flex-direction: column; gap: 3px; }
+.qtile.wide .qtext { align-items: flex-start; }
