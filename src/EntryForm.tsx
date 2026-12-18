@@ -1,14 +1,17 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { X } from 'lucide-react'
 import { POO_COLORS, type PooColor } from './firstDays'
 import { DIAPER_TYPES, FEED_TYPES, HEALTH_TYPES, KINDS, TEMP_METHODS } from './kinds'
 import type { Entry, Kind, NewEntry } from './types'
 import { fromLocalInput, toLocalInput } from './util'
+import { hasQuick, QuickPanel, recall, remember } from './quick'
 
 interface Props {
   kind: Kind
   childId: string
   entry?: Entry
+  /** Registros recientes de la niña (más nuevos primero), para sugerir el pecho, la cantidad… */
+  recent?: Entry[]
   onSave: (e: NewEntry) => Promise<void>
   onDelete?: () => Promise<void>
   onClose: () => void
@@ -24,9 +27,11 @@ function Choice({ options, value, onChange }: { options: Record<string, string>;
   )
 }
 
-export function EntryForm({ kind, childId, entry, onSave, onDelete, onClose }: Props) {
+export function EntryForm({ kind, childId, entry, recent, onSave, onDelete, onClose }: Props) {
   const info = KINDS[kind]
-  const [data, setData] = useState<Record<string, any>>(entry?.data ?? defaults(kind))
+  const mem = useMemo(() => recall(childId, recent), [childId, recent])
+  const [quick, setQuick] = useState(!entry && hasQuick(kind, mem))
+  const [data, setData] = useState<Record<string, any>>(entry?.data ?? defaults(kind, mem))
   const [start, setStart] = useState(toLocalInput(entry?.started_at ?? new Date()))
   const [end, setEnd] = useState(entry?.ended_at ? toLocalInput(entry.ended_at) : '')
   const [note, setNote] = useState(entry?.note ?? '')
@@ -51,9 +56,23 @@ export function EntryForm({ kind, childId, entry, onSave, onDelete, onClose }: P
       if (!timer && showEnd && end) ended_at = fromLocalInput(end)
       if (ended_at && ended_at < started_at) throw new Error('El fin no puede ser anterior al inicio')
       await onSave({ kind, child_id: childId, started_at, ended_at, data: clean, note: note.trim() || null })
+      remember(childId, kind, clean)
       close()
     } catch (x: any) { setErr(x.message); setBusy(false) }
   }
+
+  /** Guarda al momento, con la hora actual. Tomas al pecho y sueños quedan abiertos (cronómetro). */
+  async function quickSave(d: Record<string, any>) {
+    setBusy(true); setErr(null)
+    try {
+      const now = new Date().toISOString()
+      await onSave({ kind, child_id: childId, started_at: now, ended_at: null, data: d, note: null })
+      remember(childId, kind, d)
+      close()
+    } catch (x: any) { setErr(x.message); setBusy(false) }
+  }
+  /** Pasa al formulario completo, con algunos datos ya elegidos. */
+  const more = (d?: Record<string, any>) => { if (d) setData((x) => ({ ...x, ...d })); setQuick(false) }
 
   return (
     <div className={closing ? 'sheet-bg closing' : 'sheet-bg'} onClick={close}>
@@ -64,9 +83,10 @@ export function EntryForm({ kind, childId, entry, onSave, onDelete, onClose }: P
           <button className="icon" onClick={close} aria-label="Cerrar"><X size={20} /></button>
         </div>
 
-        <div className="stack">
+        {quick && <QuickPanel kind={kind} mem={mem} busy={busy} err={err} onSave={quickSave} onMore={more} />}
+        {!quick && <div className="stack">
           {kind === 'feed' && <>
-            <Choice options={FEED_TYPES} value={data.type} onChange={(v) => set('type', v)} />
+            <Choice options={FEED_TYPES} value={data.type} onChange={(v) => setData((d) => ({ ...d, type: v, ...(v === 'bottle' && mem.bottle && !d.amount_ml ? mem.bottle : {}) }))} />
             {data.type === 'bottle' && <>
               <label>Cantidad (ml)<input inputMode="decimal" value={data.amount_ml ?? ''} onChange={(e) => set('amount_ml', e.target.value)} /></label>
               <Choice options={{ formula: 'Fórmula', breast_milk: 'Leche materna' }} value={data.milk} onChange={(v) => set('milk', v)} />
@@ -101,22 +121,22 @@ export function EntryForm({ kind, childId, entry, onSave, onDelete, onClose }: P
           </>}
 
           {kind === 'temperature' && <>
-            <label>Temperatura (°C)<input inputMode="decimal" required value={data.value ?? ''} onChange={(e) => set('value', e.target.value)} placeholder="36,8" autoFocus /></label>
+            <label>Temperatura (°C)<input inputMode="decimal" required value={data.value ?? ''} onChange={(e) => set('value', e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && data.value) save(false) }} placeholder="36,8" autoFocus /></label>
             <Choice options={TEMP_METHODS} value={data.method} onChange={(v) => set('method', v)} />
           </>}
 
           {kind === 'medicine' && <>
-            <label>Medicamento<input value={data.name ?? ''} onChange={(e) => set('name', e.target.value)} placeholder="Paracetamol" /></label>
+            <label>Medicamento<input value={data.name ?? ''} onChange={(e) => set('name', e.target.value)} placeholder="Paracetamol" autoFocus={!entry} /></label>
             <label>Dosis<input value={data.dose ?? ''} onChange={(e) => set('dose', e.target.value)} placeholder="2,5 ml" /></label>
           </>}
 
           {kind === 'health' && <>
             <Choice options={HEALTH_TYPES} value={data.type} onChange={(v) => set('type', v)} />
-            <label>Título<input value={data.title ?? ''} onChange={(e) => set('title', e.target.value)} placeholder="Revisión de los 6 meses, tos…" /></label>
+            <label>Título<input value={data.title ?? ''} onChange={(e) => set('title', e.target.value)} placeholder="Revisión de los 6 meses, tos…" autoFocus={!entry} /></label>
           </>}
 
           {kind === 'growth' && <div className="row3">
-            <label>Peso (kg)<input inputMode="decimal" value={data.weight_kg ?? ''} onChange={(e) => set('weight_kg', e.target.value)} /></label>
+            <label>Peso (kg)<input inputMode="decimal" autoFocus={!entry} value={data.weight_kg ?? ''} onChange={(e) => set('weight_kg', e.target.value)} /></label>
             <label>Altura (cm)<input inputMode="decimal" value={data.height_cm ?? ''} onChange={(e) => set('height_cm', e.target.value)} /></label>
             <label>Cabeza (cm)<input inputMode="decimal" value={data.head_cm ?? ''} onChange={(e) => set('head_cm', e.target.value)} /></label>
           </div>}
@@ -128,7 +148,7 @@ export function EntryForm({ kind, childId, entry, onSave, onDelete, onClose }: P
             {showEnd && <label>Fin<input type="datetime-local" value={end} onChange={(e) => setEnd(e.target.value)} /></label>}
           </div>
 
-          <label>Notas<textarea rows={kind === 'note' ? 4 : 2} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Opcional" /></label>
+          <label>Notas<textarea rows={kind === 'note' ? 4 : 2} autoFocus={!entry && kind === 'note'} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Opcional" /></label>
 
           {err && <p className="error">{err}</p>}
 
@@ -138,17 +158,17 @@ export function EntryForm({ kind, childId, entry, onSave, onDelete, onClose }: P
             <button className="primary" disabled={busy || (kind === 'temperature' && !data.value)} onClick={() => save(false)}>Guardar</button>
           </div>
           {entry && onDelete && <button className="danger link" disabled={busy} onClick={async () => { if (confirm('¿Borrar este registro?')) { setBusy(true); await onDelete(); close() } }}>Borrar registro</button>}
-        </div>
+        </div>}
       </div>
     </div>
   )
 }
 
-function defaults(kind: Kind): Record<string, any> {
+function defaults(kind: Kind, mem: ReturnType<typeof recall>): Record<string, any> {
   switch (kind) {
-    case 'feed': return { type: 'bottle' }
+    case 'feed': return { type: mem.nextSide ?? mem.feedType ?? 'breast_left' }
     case 'diaper': return { type: 'pee' }
-    case 'temperature': return { method: 'axillary' }
+    case 'temperature': return { method: mem.tempMethod ?? 'axillary' }
     case 'health': return { type: 'symptom' }
     default: return {}
   }

@@ -2,8 +2,9 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { api, type Membership } from './api'
 import { BarChart, DayStrip, fmtAge, fmtNum, GrowthChart, LineChart, RangeBar, Ring, StripLegend, useCountUp, type Bar } from './charts'
 import { EntryForm } from './EntryForm'
+import { remember } from './quick'
 import { describe, fmtDuration, KIND_ORDER, KINDS, minutesBetween, POO_COLOR } from './kinds'
-import { ChevronLeft, ChevronRight, Copy, Check, Plus, Square } from 'lucide-react'
+import { ArrowLeftRight, ChevronLeft, ChevronRight, Copy, Check, Plus, Square } from 'lucide-react'
 import { avg, dayStats, NIGHT_END, NIGHT_START, type DayStats } from './stats'
 import type { Child, Entry, Kind, NewEntry } from './types'
 import { addDays, ageText, fmtDayTitle, fmtTime, startOfDay, timeAgo } from './util'
@@ -42,13 +43,14 @@ function useKind(ctx: Ctx, kind: Kind) {
   return list
 }
 
-function useEditor(ctx: Ctx) {
+function useEditor(ctx: Ctx, recent?: Entry[] | null) {
   const [editing, setEditing] = useState<Editing>(null)
   const node = editing && (
     <EntryForm
       kind={editing.kind}
       childId={ctx.child.id}
       entry={editing.entry}
+      recent={recent ?? undefined}
       onClose={() => setEditing(null)}
       onSave={async (e: NewEntry) => {
         if (editing.entry) await api.updateEntry(editing.entry.id, e)
@@ -318,7 +320,7 @@ export function Today({ ctx }: { ctx: Ctx }) {
   const to = useMemo(() => addDays(day, 1), [day])
   const { entries, err } = useEntries(ctx, from, to)
   const growth = useKind(ctx, 'growth')
-  const ed = useEditor(ctx)
+  const ed = useEditor(ctx, entries)
   const [, tick] = useState(0)
   useEffect(() => { const t = setInterval(() => tick((n) => n + 1), 30000); return () => clearInterval(t) }, [])
 
@@ -335,6 +337,15 @@ export function Today({ ctx }: { ctx: Ctx }) {
     await api.updateEntry(e.id, { ended_at: new Date().toISOString() })
     ctx.refresh()
   }
+  /** Termina el pecho actual y empieza el otro en el mismo momento. */
+  async function switchSide(e: Entry) {
+    const now = new Date().toISOString()
+    const other = e.data.type === 'breast_left' ? 'breast_right' : 'breast_left'
+    await api.updateEntry(e.id, { ended_at: now })
+    await api.addEntry(ctx.m.household.id, { kind: 'feed', child_id: e.child_id, started_at: now, ended_at: null, data: { type: other }, note: null }, ctx.m.me)
+    remember(e.child_id, 'feed', { type: other })
+    ctx.refresh()
+  }
 
   return (
     <div className="view">
@@ -342,7 +353,10 @@ export function Today({ ctx }: { ctx: Ctx }) {
         <div key={e.id} className="timer" style={{ ['--c' as any]: KINDS[e.kind].color }}>
           <span className="kind-dot pulse" style={{ ['--c' as any]: KINDS[e.kind].color }}>{KINDS[e.kind].icon}</span>
           <div><b>{e.kind === 'sleep' ? 'Durmiendo' : describe({ ...e, ended_at: null }).split(' · ')[0]}</b><br /><span className="muted">desde las {fmtTime(e.started_at)} · {fmtDuration(minutesBetween(e.started_at, null))}</span></div>
-          <button className="primary small" onClick={() => stop(e)}><Square size={14} fill="currentColor" /> Parar</button>
+          <div className="timer-btns">
+            {e.kind === 'feed' && <button className="secondary small" onClick={() => switchSide(e)}><ArrowLeftRight size={14} /> Otro pecho</button>}
+            <button className="primary small" onClick={() => stop(e)}><Square size={14} fill="currentColor" /> Parar</button>
+          </div>
         </div>
       ))}
 
