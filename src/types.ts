@@ -1,5 +1,5 @@
 export type Kind =
-  | 'feed' | 'sleep' | 'diaper' | 'bath' | 'temperature'
+  | 'feed' | 'pump' | 'sleep' | 'diaper' | 'bath' | 'temperature'
   | 'medicine' | 'health' | 'growth' | 'note'
 
 export interface Child {

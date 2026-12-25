@@ -68,7 +68,7 @@ export function DayStrip({ entries, day, compact }: { entries: Entry[]; day: Dat
     if (en < d0 || s >= d1) continue
     if (e.kind === 'sleep') {
       blocks.push(<span key={e.id} className="strip-sleep" style={{ left: `${pct(s)}%`, width: `${Math.max(0.6, pct(en) - pct(s))}%` }} />)
-    } else if (e.kind === 'feed' || e.kind === 'diaper') {
+    } else if (e.kind === 'feed' || e.kind === 'diaper' || e.kind === 'pump') {
       if (s < d0) continue
       const poo = e.kind === 'diaper' && (e.data.type === 'poo' || e.data.type === 'both')
       marks.push(<span key={e.id} className={`strip-mark ${e.kind}${poo ? ' poo' : ''}`} style={{ left: `${pct(s)}%` }} />)
@@ -86,13 +86,14 @@ export function DayStrip({ entries, day, compact }: { entries: Entry[]; day: Dat
   )
 }
 
-export function StripLegend() {
+export function StripLegend({ pump }: { pump?: boolean }) {
   return (
     <div className="legend">
       <span><i style={{ background: KINDS.sleep.color }} />Sueño</span>
       <span><i className="dot" style={{ background: KINDS.feed.color }} />Toma</span>
       <span><i className="dot" style={{ background: KINDS.diaper.color }} />Pañal</span>
       <span><i className="dot" style={{ background: '#a47148' }} />Caca</span>
+      {pump && <span><i className="dot" style={{ background: KINDS.pump.color }} />Sacaleches</span>}
     </div>
   )
 }

@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { POO_COLORS, type PooColor } from './firstDays'
-import { KINDS } from './kinds'
+import { KINDS, PUMP_STORAGE } from './kinds'
 import type { Entry, Kind } from './types'
 
 /** Lo último que se usó en cada apartado, para ofrecerlo con un toque. */
@@ -13,9 +13,11 @@ export interface Memory {
   bottle?: { amount_ml?: number; milk?: string }
   meds: { name: string; dose?: string }[]
   tempMethod?: string
+  /** Última extracción con sacaleches. */
+  pump?: { side?: string; amount_ml?: number; storage?: string }
 }
 
-interface Stored { feedType?: string; lastSide?: Memory['lastSide']; bottle?: Memory['bottle']; meds?: Memory['meds']; tempMethod?: string }
+interface Stored { feedType?: string; lastSide?: Memory['lastSide']; bottle?: Memory['bottle']; meds?: Memory['meds']; tempMethod?: string; pump?: Memory['pump'] }
 
 const key = (childId: string) => `quick-${childId}`
 function load(childId: string): Stored {
@@ -33,6 +35,8 @@ export function recall(childId: string, recent?: Entry[]): Memory {
   const breast = feeds.find((e) => String(e.data.type).startsWith('breast'))
   const bottle = feeds.find((e) => e.data.type === 'bottle')
   const temp = list.find((e) => e.kind === 'temperature')
+  const pumps = list.filter((e) => e.kind === 'pump')
+  const pumpAmount = pumps.find((e) => e.data.amount_ml)
   const lastSide = (breast?.data.type as Memory['lastSide']) ?? s.lastSide
   const meds = [...(s.meds ?? [])]
   for (const e of list) {
@@ -46,6 +50,7 @@ export function recall(childId: string, recent?: Entry[]): Memory {
     bottle: bottle ? { amount_ml: bottle.data.amount_ml, milk: bottle.data.milk } : s.bottle,
     meds: meds.slice(0, 4),
     tempMethod: temp?.data.method ?? s.tempMethod,
+    pump: pumps[0] ? { side: pumps[0].data.side, amount_ml: pumpAmount?.data.amount_ml ?? s.pump?.amount_ml, storage: pumpAmount?.data.storage ?? s.pump?.storage } : s.pump,
   }
 }
 
@@ -61,15 +66,17 @@ export function remember(childId: string, kind: Kind, d: Record<string, any>) {
     s.meds = [{ name: d.name, dose: d.dose }, ...(s.meds ?? []).filter((m) => m.name.toLowerCase() !== String(d.name).toLowerCase())].slice(0, 4)
   }
   if (kind === 'temperature' && d.method) s.tempMethod = d.method
+  if (kind === 'pump') s.pump = { side: d.side ?? s.pump?.side, amount_ml: d.amount_ml ?? s.pump?.amount_ml, storage: d.storage ?? s.pump?.storage }
   store(childId, s)
 }
 
 /** Apartados que abren con botones rápidos en lugar del formulario. */
 export function hasQuick(kind: Kind, mem: Memory) {
-  return kind === 'feed' || kind === 'sleep' || kind === 'diaper' || kind === 'bath' || (kind === 'medicine' && mem.meds.length > 0)
+  return kind === 'feed' || kind === 'pump' || kind === 'sleep' || kind === 'diaper' || kind === 'bath' || (kind === 'medicine' && mem.meds.length > 0)
 }
 
 const AMOUNTS = [60, 90, 120, 150, 180]
+const PUMP_AMOUNTS = [30, 60, 90, 120, 150, 180]
 const MILK: Record<string, string> = { formula: 'Fórmula', breast_milk: 'Leche materna' }
 
 interface Props {
@@ -77,7 +84,10 @@ interface Props {
   mem: Memory
   busy: boolean
   err: string | null
-  onSave: (d: Record<string, any>) => void
+  /** `ended`: la extracción ya terminó (no deja el cronómetro en marcha). */
+  onSave: (d: Record<string, any>, ended?: boolean) => void
+  /** Al parar el cronómetro del sacaleches: solo falta la cantidad. */
+  finish?: boolean
   onMore: (d?: Record<string, any>) => void
 }
 
@@ -91,9 +101,11 @@ function Tile({ icon, color, title, sub, badge, onClick, disabled, wide, duo }: 
   )
 }
 
-export function QuickPanel({ kind, mem, busy, err, onSave, onMore }: Props) {
-  const [step, setStep] = useState<null | 'bottle' | 'poo' | 'both'>(null)
+export function QuickPanel({ kind, mem, busy, err, onSave, onMore, finish }: Props) {
+  const [step, setStep] = useState<null | 'bottle' | 'poo' | 'both' | 'pumped'>(finish ? 'pumped' : null)
   const [milk, setMilk] = useState(mem.bottle?.milk ?? 'formula')
+  const [storage, setStorage] = useState(mem.pump?.storage ?? 'fridge')
+  const [pumpSide, setPumpSide] = useState(mem.pump?.side ?? 'both')
   const c = KINDS[kind].color
   const side = (s: 'breast_left' | 'breast_right') => s === 'breast_left' ? 'izquierdo' : 'derecho'
 
@@ -130,6 +142,48 @@ export function QuickPanel({ kind, mem, busy, err, onSave, onMore }: Props) {
       <button type="button" className="link" onClick={() => setStep(null)}>← Volver</button>
     </>
     moreText = 'Otra cantidad u otra hora'
+  }
+
+  if (kind === 'pump' && step !== 'pumped') {
+    const sides: [string, string, string][] = [['both', 'Ambos pechos', '🤱'], ['left', 'Izquierdo', '◀'], ['right', 'Derecho', '▶']]
+    body = <>
+      <div className="qgrid">
+        {sides.map(([k, t, ic]) => (
+          <Tile key={k} wide={k === 'both'} icon={k === 'both' ? KINDS.pump.icon : <span className="side-ic">{ic}</span>} color={c} title={t} sub="▶ Empezar ahora" badge={mem.pump?.side === k ? 'Último' : undefined} disabled={busy} onClick={() => onSave({ side: k })} />
+        ))}
+      </div>
+      <button type="button" className="qline" style={{ ['--c' as any]: c }} disabled={busy} onClick={() => setStep('pumped')}>
+        <span className="qline-ic">✓</span><span><b>Ya he terminado</b><small>Anotar la cantidad sin cronómetro</small></span>
+      </button>
+    </>
+    moreText = 'Otra hora o más detalles'
+  }
+
+  if (kind === 'pump' && step === 'pumped') {
+    const amounts = mem.pump?.amount_ml && !PUMP_AMOUNTS.includes(mem.pump.amount_ml) ? [...PUMP_AMOUNTS, mem.pump.amount_ml].sort((a, b) => a - b) : PUMP_AMOUNTS
+    body = <>
+      {finish && <p className="qtitle">¿Cuánta leche ha salido?</p>}
+      {!finish && <div className="seg">
+        {(['both', 'left', 'right'] as const).map((k) => <button key={k} type="button" className={pumpSide === k ? 'on' : ''} onClick={() => setPumpSide(k)}>{k === 'both' ? 'Ambos' : k === 'left' ? 'Izquierdo' : 'Derecho'}</button>)}
+      </div>}
+      <span className="field-label">La leche va a…</span>
+      <div className="seg">
+        {Object.entries(PUMP_STORAGE).map(([k, l]) => <button key={k} type="button" className={storage === k ? 'on' : ''} onClick={() => setStorage(k)}>{l}</button>)}
+      </div>
+      <span className="field-label">Toca la cantidad total y se guarda</span>
+      <div className="qamounts">
+        {amounts.map((a) => (
+          <button key={a} type="button" className={mem.pump?.amount_ml === a ? 'qamount last' : 'qamount'} style={{ ['--accent' as any]: c }} disabled={busy} onClick={() => onSave({ amount_ml: a, storage, ...(finish ? {} : { side: pumpSide }) }, true)}>
+            <b>{a}</b><small>ml</small>
+          </button>
+        ))}
+      </div>
+      {finish
+        ? <button type="button" className="secondary" disabled={busy} onClick={() => onSave({}, true)}>Guardar sin cantidad</button>
+        : <button type="button" className="link" onClick={() => setStep(null)}>← Volver</button>}
+    </>
+    moreText = 'Otra cantidad u otra hora'
+    return <Shell err={err} moreText={moreText} onMore={() => onMore({ storage, ...(finish ? {} : { side: pumpSide }) })}>{body}</Shell>
   }
 
   if (kind === 'sleep') {

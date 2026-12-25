@@ -37,6 +37,7 @@ export interface DayStats {
   sleep: number; night: number; daySleep: number; naps: number
   feeds: number; breast: number; bottle: number; solid: number; ml: number; breastMin: number
   diapers: number; poo: number; pee: number
+  pumps: number; pumpMl: number; pumpMin: number
   baths: number; maxTemp: number | null; meds: number; count: number
 }
 
@@ -48,7 +49,7 @@ export function dayStats(all: Entry[], day: Date): DayStats {
   const s: DayStats = {
     sleep: sl.total, night: sl.night, daySleep: sl.day, naps: sl.naps,
     feeds: 0, breast: 0, bottle: 0, solid: 0, ml: 0, breastMin: 0,
-    diapers: 0, poo: 0, pee: 0, baths: 0, maxTemp: null, meds: 0, count: inDay.length,
+    diapers: 0, poo: 0, pee: 0, pumps: 0, pumpMl: 0, pumpMin: 0, baths: 0, maxTemp: null, meds: 0, count: inDay.length,
   }
   for (const e of inDay) {
     const type = String(e.data?.type ?? '')
@@ -63,6 +64,11 @@ export function dayStats(all: Entry[], day: Date): DayStats {
       s.diapers++
       if (type === 'poo' || type === 'both') s.poo++
       if (type === 'pee' || type === 'both') s.pee++
+    }
+    if (e.kind === 'pump') {
+      s.pumps++
+      if (e.data.amount_ml) s.pumpMl += Number(e.data.amount_ml)
+      if (e.ended_at) s.pumpMin += minutesBetween(e.started_at, e.ended_at)
     }
     if (e.kind === 'bath') s.baths++
     if (e.kind === 'medicine') s.meds++
