@@ -16,6 +16,21 @@ function DiaperIcon() {
   )
 }
 
+/** Icono de sacaleches (no existe emoji). Embudo sobre un biberón, al tamaño del texto. */
+function PumpIcon() {
+  return (
+    <svg viewBox="2 1.6 19 20.8" width="1.15em" height="1.25em" style={{ verticalAlign: '-0.25em' }} aria-label="Sacaleches" role="img">
+      <path d="M5.2 2.6h10.6c.6 0 .9.7.5 1.2L12.6 8v1.4H8.4V8L4.7 3.8c-.4-.5-.1-1.2.5-1.2z" fill="#f7d9e6" stroke="#8a4b67" strokeWidth="1.1" strokeLinejoin="round" />
+      <path d="M12.6 5.2h3.2c1.6 0 2.6 1 2.6 2.4v1.6" fill="none" stroke="#8a4b67" strokeWidth="1.3" strokeLinecap="round" />
+      <circle cx="18.4" cy="10.2" r="1.3" fill="#f4a3c0" stroke="#8a4b67" strokeWidth=".9" />
+      <rect x="7.6" y="9.2" width="5.8" height="2" rx=".5" fill="#cfe3f5" stroke="#8a4b67" strokeWidth="1" />
+      <path d="M7.4 11.2h6.2v8.6c0 1-.8 1.8-1.8 1.8H9.2c-1 0-1.8-.8-1.8-1.8z" fill="#fff" stroke="#8a4b67" strokeWidth="1.1" strokeLinejoin="round" />
+      <path d="M7.9 15.4h5.2v4.3c0 .7-.5 1.2-1.2 1.2H9.1c-.7 0-1.2-.5-1.2-1.2z" fill="#fdf3e1" />
+      <path d="M9.2 13.6h1.6M9.2 15.4h1.6M9.2 17.2h1.6" stroke="#9fb7cf" strokeWidth=".8" strokeLinecap="round" />
+    </svg>
+  )
+}
+
 export interface KindInfo {
   label: string
   icon: ReactNode
@@ -26,6 +41,7 @@ export interface KindInfo {
 
 export const KINDS: Record<Kind, KindInfo> = {
   feed: { label: 'Toma', icon: '🍼', color: '#ec8f4f', timed: true },
+  pump: { label: 'Sacaleches', icon: <PumpIcon />, color: '#d47aa0', timed: true },
   sleep: { label: 'Sueño', icon: '🌙', color: '#6f7fd8', timed: true },
   diaper: { label: 'Pañal', icon: <DiaperIcon />, color: '#5ea67b' },
   bath: { label: 'Baño', icon: '🛁', color: '#34a9bd' },
@@ -39,13 +55,26 @@ export const KINDS: Record<Kind, KindInfo> = {
 /** Color de las cacas (no es un tipo de registro, pero se muestra en resúmenes). */
 export const POO_COLOR = '#a47148'
 
-export const KIND_ORDER: Kind[] = ['feed', 'sleep', 'diaper', 'bath', 'temperature', 'medicine', 'health', 'growth', 'note']
+export const KIND_ORDER: Kind[] = ['feed', 'sleep', 'diaper', 'pump', 'bath', 'temperature', 'medicine', 'health', 'growth', 'note']
 
 export const FEED_TYPES: Record<string, string> = {
   breast_left: 'Pecho izquierdo',
   breast_right: 'Pecho derecho',
   bottle: 'Biberón',
   solid: 'Sólidos',
+}
+
+export const PUMP_SIDES: Record<string, string> = {
+  both: 'Ambos pechos',
+  left: 'Pecho izquierdo',
+  right: 'Pecho derecho',
+}
+
+/** Qué se hace con la leche extraída. */
+export const PUMP_STORAGE: Record<string, string> = {
+  fridge: 'Nevera',
+  freezer: 'Congelador',
+  fed: 'Para ahora',
 }
 
 export const DIAPER_TYPES: Record<string, string> = {
@@ -92,6 +121,15 @@ export function describe(e: Entry): string {
       if (d.food) parts.push(d.food)
       if (e.ended_at || d.type?.startsWith('breast')) parts.push(fmtDuration(minutesBetween(e.started_at, e.ended_at)))
       break
+    case 'pump': {
+      if (d.amount_ml) parts.push(`${d.amount_ml} ml`)
+      parts.push(PUMP_SIDES[d.side] ?? 'Extracción')
+      const min = minutesBetween(e.started_at, e.ended_at)
+      if (!e.ended_at) parts.push('en curso…')
+      else if (min > 0) parts.push(fmtDuration(min))
+      if (d.storage) parts.push(PUMP_STORAGE[d.storage]?.toLowerCase())
+      break
+    }
     case 'sleep':
       parts.push(e.ended_at ? fmtDuration(minutesBetween(e.started_at, e.ended_at)) : 'durmiendo…')
       break

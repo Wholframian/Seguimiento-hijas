@@ -3,7 +3,7 @@ import { api, type Membership } from './api'
 import { BarChart, DayStrip, fmtAge, fmtNum, GrowthChart, LineChart, RangeBar, Ring, StripLegend, useCountUp, type Bar } from './charts'
 import { EntryForm } from './EntryForm'
 import { remember } from './quick'
-import { describe, fmtDuration, KIND_ORDER, KINDS, minutesBetween, POO_COLOR } from './kinds'
+import { describe, fmtDuration, KIND_ORDER, KINDS, minutesBetween, POO_COLOR, PUMP_SIDES } from './kinds'
 import { ArrowLeftRight, ChevronLeft, ChevronRight, Copy, Check, Plus, Square } from 'lucide-react'
 import { avg, dayStats, NIGHT_END, NIGHT_START, type DayStats } from './stats'
 import type { Child, Entry, Kind, NewEntry } from './types'
@@ -18,7 +18,7 @@ export interface Ctx {
   refresh: () => void
 }
 
-type Editing = { kind: Kind; entry?: Entry } | null
+type Editing = { kind: Kind; entry?: Entry; finish?: boolean } | null
 
 function useEntries(ctx: Ctx, from: Date, to: Date) {
   const [entries, setEntries] = useState<Entry[] | null>(null)
@@ -50,6 +50,7 @@ function useEditor(ctx: Ctx, recent?: Entry[] | null) {
       kind={editing.kind}
       childId={ctx.child.id}
       entry={editing.entry}
+      finish={editing.finish}
       recent={recent ?? undefined}
       onClose={() => setEditing(null)}
       onSave={async (e: NewEntry) => {
@@ -70,6 +71,9 @@ function hm(min: number) {
   const h = Math.floor(min / 60), m = min % 60
   return m ? `${h} h ${String(m).padStart(2, '0')}` : `${h} h`
 }
+
+/** «hace 1 h 20» en lugar de «hace 1 h 20 min», para que quepa en las tarjetas pequeñas. */
+const shortAgo = (iso: string) => timeAgo(iso).replace(/^(hace \d+ h \d+) min$/, '$1')
 
 function EntryRow({ e, onClick, i = 0, date }: { e: Entry; onClick: () => void; i?: number; date?: boolean }) {
   const info = KINDS[e.kind]
@@ -105,6 +109,7 @@ function DaySummary({ s, stage, partial }: { s: DayStats; stage: Stage | null; p
     { icon: '💩', v: s.poo, l: plural(s.poo, 'caca', 'cacas'), color: POO_COLOR },
     { icon: KINDS.diaper.icon, v: s.diapers, l: plural(s.diapers, 'pañal', 'pañales'), sub: s.pee ? `${s.pee} con pis` : undefined, color: KINDS.diaper.color },
   ]
+  if (s.pumps) tiles.push({ icon: KINDS.pump.icon, v: s.pumpMl || s.pumps, l: s.pumpMl ? 'ml extraídos' : plural(s.pumps, 'extracción', 'extracciones'), sub: s.pumpMl ? `${s.pumps} ${plural(s.pumps, 'extracción', 'extracciones')}${s.pumpMin ? ` · ${hm(s.pumpMin)}` : ''}` : undefined, color: KINDS.pump.color })
   if (s.baths) tiles.push({ icon: KINDS.bath.icon, v: s.baths, l: plural(s.baths, 'baño', 'baños'), color: KINDS.bath.color })
   if (s.meds) tiles.push({ icon: KINDS.medicine.icon, v: s.meds, l: plural(s.meds, 'medicina', 'medicinas'), color: KINDS.medicine.color })
   return (
@@ -325,7 +330,7 @@ export function Today({ ctx }: { ctx: Ctx }) {
   useEffect(() => { const t = setInterval(() => tick((n) => n + 1), 30000); return () => clearInterval(t) }, [])
 
   const dayEntries = (entries ?? []).filter((e) => new Date(e.started_at) >= day)
-  const running = (entries ?? []).filter((e) => KINDS[e.kind].timed && !e.ended_at && (e.kind === 'sleep' || String(e.data.type).startsWith('breast')))
+  const running = (entries ?? []).filter((e) => KINDS[e.kind].timed && !e.ended_at && (e.kind === 'sleep' || e.kind === 'pump' || String(e.data.type).startsWith('breast')))
   const isToday = day.getTime() === startOfDay(new Date()).getTime()
   const last = (k: Kind) => (entries ?? []).find((e) => e.kind === k)
   const stats = entries ? dayStats(entries, day) : null
@@ -334,8 +339,11 @@ export function Today({ ctx }: { ctx: Ctx }) {
   const lifeDay = dayOfLife(ctx.child.birth_date, day)
 
   async function stop(e: Entry) {
-    await api.updateEntry(e.id, { ended_at: new Date().toISOString() })
+    const ended_at = new Date().toISOString()
+    await api.updateEntry(e.id, { ended_at })
     ctx.refresh()
+    // Al terminar de sacarse leche, se pregunta la cantidad.
+    if (e.kind === 'pump') ed.open({ kind: 'pump', entry: { ...e, ended_at }, finish: true })
   }
   /** Termina el pecho actual y empieza el otro en el mismo momento. */
   async function switchSide(e: Entry) {
@@ -352,7 +360,7 @@ export function Today({ ctx }: { ctx: Ctx }) {
       {running.map((e) => (
         <div key={e.id} className="timer" style={{ ['--c' as any]: KINDS[e.kind].color }}>
           <span className="kind-dot pulse" style={{ ['--c' as any]: KINDS[e.kind].color }}>{KINDS[e.kind].icon}</span>
-          <div><b>{e.kind === 'sleep' ? 'Durmiendo' : describe({ ...e, ended_at: null }).split(' · ')[0]}</b><br /><span className="muted">desde las {fmtTime(e.started_at)} · {fmtDuration(minutesBetween(e.started_at, null))}</span></div>
+          <div><b>{e.kind === 'sleep' ? 'Durmiendo' : e.kind === 'pump' ? `Sacaleches · ${PUMP_SIDES[e.data.side] ?? ''}` : describe({ ...e, ended_at: null }).split(' · ')[0]}</b><br /><span className="muted">desde las {fmtTime(e.started_at)} · {fmtDuration(minutesBetween(e.started_at, null))}</span></div>
           <div className="timer-btns">
             {e.kind === 'feed' && <button className="secondary small" onClick={() => switchSide(e)}><ArrowLeftRight size={14} /> Otro pecho</button>}
             <button className="primary small" onClick={() => stop(e)}><Square size={14} fill="currentColor" /> Parar</button>
@@ -363,20 +371,27 @@ export function Today({ ctx }: { ctx: Ctx }) {
       {isToday && <h3 className="section first">Última vez</h3>}
       {isToday && (
         <div className="lasts">
-          {([['feed', 'Toma'], ['sleep', 'Sueño'], ['diaper', 'Pañal']] as [Kind, string][]).map(([k, label]) => {
+          {(['feed', 'sleep', 'diaper', 'pump'] as Kind[]).map((k) => {
             const l = last(k)
-            const value = !l ? '—' : k === 'sleep' && !l.ended_at ? 'durmiendo' : timeAgo(l.ended_at ?? l.started_at)
-            return <div key={k} className="last"><span className="kind-dot" style={{ ['--c' as any]: KINDS[k].color }}>{KINDS[k].icon}</span><small>{label}</small><b>{value}</b></div>
+            const value = !l ? 'Sin registros' : !l.ended_at && KINDS[k].timed && (k !== 'feed' || String(l.data.type).startsWith('breast')) ? (k === 'sleep' ? 'Durmiendo' : 'Ahora mismo') : shortAgo(l.ended_at ?? l.started_at)
+            const detail = l && k !== 'sleep' ? describe(l).split(' · ')[0] : l?.ended_at ? fmtDuration(minutesBetween(l.started_at, l.ended_at)) : ''
+            return (
+              <button key={k} className="last" style={{ ['--c' as any]: KINDS[k].color }} onClick={() => ed.open({ kind: k })} aria-label={`Añadir ${KINDS[k].label.toLowerCase()}`}>
+                <span className="kind-dot" style={{ ['--c' as any]: KINDS[k].color }}>{KINDS[k].icon}</span>
+                <span className="last-body"><small>{KINDS[k].label}</small><b className={l ? '' : 'none'}>{value}</b>{detail && <small className="last-detail">{detail}</small>}</span>
+                <Plus className="last-add" size={16} />
+              </button>
+            )
           })}
         </div>
       )}
 
       <h3 className="section">Añadir</h3>
-      <div className="quick">
+      <div className="quick card">
         {KIND_ORDER.map((k, i) => (
           <button key={k} className="quick-btn" style={{ ['--i' as any]: i }} onClick={() => ed.open({ kind: k })}>
             <span className="kind-dot big" style={{ ['--c' as any]: KINDS[k].color }}>{KINDS[k].icon}</span>
-            {KINDS[k].label}
+            <span className="quick-label">{KINDS[k].label}</span>
           </button>
         ))}
       </div>
@@ -401,7 +416,7 @@ export function Today({ ctx }: { ctx: Ctx }) {
           <div className="card strip-card">
             <div className="card-head"><h3>El día en 24 horas</h3></div>
             <DayStrip entries={entries} day={day} />
-            <StripLegend />
+            <StripLegend pump={entries.some((e) => e.kind === 'pump')} />
           </div>
           <h3 className="section">Registros del día{dayEntries.length ? ` · ${dayEntries.length}` : ''}</h3>
           <div className="timeline" key={day.getTime()}>
@@ -423,6 +438,7 @@ function MiniStats({ s }: { s: DayStats }) {
   if (s.feeds) bits.push([KINDS.feed.icon, String(s.feeds)])
   if (s.diapers) bits.push([KINDS.diaper.icon, String(s.diapers)])
   if (s.poo) bits.push(['💩', String(s.poo)])
+  if (s.pumps) bits.push([KINDS.pump.icon, s.pumpMl ? `${s.pumpMl} ml` : String(s.pumps)])
   if (s.maxTemp !== null) bits.push([KINDS.temperature.icon, `${s.maxTemp.toFixed(1)}°`])
   return <span className="mini">{bits.map(([i, v], k) => <span key={k}>{i} {v}</span>)}</span>
 }
@@ -532,6 +548,9 @@ function Routine({ ctx, stage }: { ctx: Ctx; stage: Stage | null }) {
   const mlBars: Bar[] = days.map((d, i) => ({ label: shortDay(d), title: longDay(d), parts: [{ v: stats[i].ml, color: '#e9c46a' }] }))
   const diaperBars: Bar[] = days.map((d, i) => ({ label: shortDay(d), title: longDay(d), parts: [{ v: stats[i].poo, color: POO_COLOR }, { v: stats[i].diapers - stats[i].poo, color: KINDS.diaper.color }] }))
   const anyMl = stats.some((s) => s.ml)
+  const anyPump = stats.some((s) => s.pumps)
+  const pumpBars: Bar[] = days.map((d, i) => ({ label: shortDay(d), title: longDay(d), parts: [{ v: stats[i].pumpMl, color: KINDS.pump.color }] }))
+  const pumpDays = withDataPump(stats)
   const avgSleep = avg(withData.map((s) => s.sleep)), avgNight = avg(withData.map((s) => s.night)), avgDay = avg(withData.map((s) => s.daySleep))
   const hFmt = (v: number) => `${Math.round(v / 60)}h`
   return (
@@ -573,6 +592,18 @@ function Routine({ ctx, stage }: { ctx: Ctx; stage: Stage | null }) {
         </div>
       )}
 
+      {anyPump && (
+        <div className="card chart-card" style={{ ['--i' as any]: 3 }}>
+          <div className="card-head"><h3 className="with-ic"><span className="h-ic" style={{ ['--c' as any]: KINDS.pump.color }}>{KINDS.pump.icon}</span>Sacaleches (ml)</h3></div>
+          <div className="kpis">
+            <div><b>{Math.round(avg(pumpDays.map((s) => s.pumpMl)))} ml</b><small>media al día</small></div>
+            <div><b>{fmtNum(avg(pumpDays.map((s) => s.pumps)))}</b><small>extracciones</small></div>
+            <div><b>{Math.round(pumpDays.reduce((a, s) => a + s.pumpMl, 0))} ml</b><small>en total</small></div>
+          </div>
+          <BarChart bars={pumpBars} fmt={(v) => `${Math.round(v)}`} height={130} />
+        </div>
+      )}
+
       <div className="card chart-card" style={{ ['--i' as any]: 4 }}>
         <div className="card-head"><h3>Pañales por día</h3></div>
         <div className="kpis"><div><b>{fmtNum(avg(withData.map((s) => s.diapers)))}</b><small>pañales</small></div><div><b>{fmtNum(avg(withData.map((s) => s.poo)))}</b><small>cacas</small></div></div>
@@ -582,6 +613,8 @@ function Routine({ ctx, stage }: { ctx: Ctx; stage: Stage | null }) {
     </>
   )
 }
+
+const withDataPump = (stats: DayStats[]) => stats.filter((s) => s.pumps)
 
 function Growth({ ctx, months }: { ctx: Ctx; months: number | null }) {
   const growth = useKind(ctx, 'growth')

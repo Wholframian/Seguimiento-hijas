@@ -28,12 +28,12 @@ create table public.children (
   created_at timestamptz not null default now()
 );
 
--- Cada registro: toma, sueño, pañal, baño, temperatura, medicina, salud, crecimiento o nota.
+-- Cada registro: toma, sacaleches, sueño, pañal, baño, temperatura, medicina, salud, crecimiento o nota.
 create table public.entries (
   id uuid primary key default gen_random_uuid(),
   household_id uuid not null references public.households(id) on delete cascade,
   child_id uuid not null references public.children(id) on delete cascade,
-  kind text not null check (kind in ('feed','sleep','diaper','bath','temperature','medicine','health','growth','note')),
+  kind text not null check (kind in ('feed','pump','sleep','diaper','bath','temperature','medicine','health','growth','note')),
   started_at timestamptz not null default now(),
   ended_at timestamptz,
   data jsonb not null default '{}'::jsonb,

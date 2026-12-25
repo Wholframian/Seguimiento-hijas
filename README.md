@@ -25,6 +25,8 @@ Sin configurar Supabase arranca en **modo demostración** (datos solo en ese nav
 1. **Supabase (proyecto nuevo, separado de otros):** crea un proyecto, abre *SQL Editor* y ejecuta
    `supabase/schema.sql`. En *Authentication > URL Configuration* pon como *Site URL* la dirección
    donde se publique la app.
+   - **Actualizaciones:** si la base de datos ya existía, ejecuta también los ficheros nuevos de
+     `supabase/migrations/` (por ejemplo `20261225_sacaleches.sql`, que añade el sacaleches).
 2. **Claves:** en *Project Settings > API* copia la *Project URL* y la clave *anon public*.
    - En local: copia `.env.example` a `.env.local` y rellénalo.
    - Para la versión publicada: están en `.env.production` (la clave *anon* es pública por diseño).

@@ -31,7 +31,11 @@ export interface Api {
 }
 
 function check<T>(r: { data: T; error: any }): T {
-  if (r.error) throw new Error(r.error.message)
+  if (r.error) {
+    if (String(r.error.message).includes('entries_kind_check'))
+      throw new Error('Falta actualizar la base de datos para este tipo de registro: ejecuta supabase/migrations/20261225_sacaleches.sql en Supabase.')
+    throw new Error(r.error.message)
+  }
   return r.data
 }
 
