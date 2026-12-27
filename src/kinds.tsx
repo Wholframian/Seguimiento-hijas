@@ -166,6 +166,7 @@ export function describe(e: Entry): string {
       break
     case 'note':
       if (d.milestone) parts.push('⭐ Hito')
+      if (d.routine) parts.push(`🌙 Rutina de noche: ${d.label ?? d.routine}`)
       if (d.lactancia) {
         parts.push(`🤱 Consulta lactancia: ${d.lactancia.product}`)
         if (LACT_LEVELS[d.lactancia.level as LactLevel]) parts.push(LACT_LEVELS[d.lactancia.level as LactLevel].label.toLowerCase())
