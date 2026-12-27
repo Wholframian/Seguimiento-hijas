@@ -3,6 +3,7 @@ import { api, type Membership } from './api'
 import { BarChart, DayStrip, fmtAge, fmtNum, GrowthChart, LineChart, RangeBar, Ring, StripLegend, useCountUp, type Bar } from './charts'
 import { EntryForm } from './EntryForm'
 import { remember } from './quick'
+import { SleepCards } from './SleepCard'
 import { describe, fmtDuration, KIND_ORDER, KINDS, minutesBetween, POO_COLOR, PUMP_SIDES } from './kinds'
 import { ArrowLeftRight, ChevronLeft, ChevronRight, Copy, Check, Plus, Square } from 'lucide-react'
 import { avg, dayStats, NIGHT_END, NIGHT_START, type DayStats } from './stats'
@@ -367,6 +368,8 @@ export function Today({ ctx }: { ctx: Ctx }) {
           </div>
         </div>
       ))}
+
+      {isToday && <SleepCards ctx={ctx} />}
 
       {isToday && <h3 className="section first">Última vez</h3>}
       {isToday && (

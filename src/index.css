@@ -448,3 +448,43 @@ summary::-webkit-details-marker { display: none; }
 .tile-icon .kind-ic, .tile-icon svg { width: 1.2em; }
 .qgrid > .qtile.wide { grid-column: 1 / -1; }
 .timer .primary { background: var(--c); box-shadow: 0 1px 2px color-mix(in srgb, var(--c) 40%, transparent); }
+
+/* Ventana de sueño y rutina de noche */
+.window-card .win-now { display: flex; gap: 12px; align-items: center; padding: 12px; border-radius: var(--r-sm); background: var(--soft); }
+.win-now > div { display: flex; flex-direction: column; gap: 2px; }
+.win-now b { font-size: 16px; }
+.win-now .muted { font-size: 13px; }
+.win-emoji { font-size: 28px; line-height: 1; }
+.win-now.early { background: color-mix(in srgb, var(--c) 10%, var(--card)); }
+.win-now.now { background: color-mix(in srgb, #2a9d8f 16%, var(--card)); box-shadow: inset 0 0 0 1px color-mix(in srgb, #2a9d8f 40%, transparent); animation: win-pulse 2.4s var(--ease) infinite; }
+.win-now.late { background: color-mix(in srgb, #e9a23b 20%, var(--card)); box-shadow: inset 0 0 0 1px color-mix(in srgb, #e9a23b 45%, transparent); }
+.win-now.sleeping { background: color-mix(in srgb, var(--c) 12%, var(--card)); }
+@keyframes win-pulse { 50% { box-shadow: inset 0 0 0 2px color-mix(in srgb, #2a9d8f 60%, transparent); } }
+.win-times { display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px; margin-top: 10px; }
+.win-times > div { display: flex; flex-direction: column; padding: 10px 12px; border-radius: var(--r-sm); border: var(--border); }
+.win-times > div.hl { border-color: color-mix(in srgb, var(--c) 45%, transparent); background: color-mix(in srgb, var(--c) 6%, var(--card)); }
+.win-times small { font-size: 12px; color: var(--muted); }
+.win-times b { font-size: 20px; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+.win-bar { position: relative; height: 10px; margin: 14px 2px 4px; border-radius: 10px; background: var(--soft); }
+.win-zone { position: absolute; top: 0; bottom: 0; border-radius: 10px; background: color-mix(in srgb, #2a9d8f 55%, transparent); }
+.win-mark { position: absolute; top: -4px; width: 4px; height: 18px; margin-left: -2px; border-radius: 4px; background: var(--text); transition: left .8s var(--ease); }
+.win-legend { display: flex; justify-content: space-between; font-size: 11px; }
+.win-stage { margin-top: 10px; font-size: 13px; }
+.guide .signs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.guide .signs ul { margin: 4px 0 0; padding-left: 16px; display: flex; flex-direction: column; gap: 2px; }
+.guide .ok-t { color: var(--ok); } .guide .late-t { color: var(--warn); }
+.guide > ul, .guide ol.routine-list { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+.routine-card .small-top { font-size: 13px; margin: -2px 0 10px; }
+.routine { display: flex; flex-direction: column; gap: 6px; }
+.routine .step { display: flex; align-items: center; gap: 10px; text-align: left; padding: 9px 12px; border-radius: var(--r-sm); border: var(--border); background: var(--card); transition: background .2s, border-color .2s, transform .15s; animation: rise .35s var(--ease) both; animation-delay: calc(var(--i) * 30ms); }
+.routine .step:active { transform: scale(.98); }
+.routine .step.on { background: color-mix(in srgb, #2a9d8f 9%, var(--card)); border-color: color-mix(in srgb, #2a9d8f 35%, transparent); }
+.step-check { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; flex-shrink: 0; font-size: 12px; font-weight: 600; color: var(--muted); border: 1.5px solid var(--line); }
+.step.on .step-check { background: #2a9d8f; border-color: #2a9d8f; color: #fff; }
+.step-ic { font-size: 20px; }
+.step-body { display: flex; flex-direction: column; min-width: 0; }
+.step-body small { font-size: 12px; }
+.step.on .step-body b { text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--text) 35%, transparent); }
+.win-legend i { display: inline-block; vertical-align: -1px; margin-left: 6px; }
+.win-legend .lg-now { width: 3px; height: 11px; border-radius: 2px; background: var(--text); }
+.win-legend .lg-zone { width: 16px; height: 7px; border-radius: 6px; background: color-mix(in srgb, #2a9d8f 55%, transparent); }
