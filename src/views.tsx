@@ -369,8 +369,6 @@ export function Today({ ctx }: { ctx: Ctx }) {
         </div>
       ))}
 
-      {isToday && <SleepCards ctx={ctx} />}
-
       {isToday && <h3 className="section first">Última vez</h3>}
       {isToday && (
         <div className="lasts">
@@ -398,6 +396,8 @@ export function Today({ ctx }: { ctx: Ctx }) {
           </button>
         ))}
       </div>
+
+      {isToday && <SleepCards ctx={ctx} />}
 
       <div className="day-nav">
         <button className="icon" onClick={() => setDay(addDays(day, -1))} aria-label="Día anterior"><ChevronLeft size={22} /></button>

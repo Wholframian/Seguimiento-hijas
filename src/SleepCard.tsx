@@ -4,7 +4,7 @@ import { api } from './api'
 import { KINDS } from './kinds'
 import { remember } from './quick'
 import {
-  DAY_TIPS, eveningStart, hourText, median, realWindows, ROUTINE_MIN, ROUTINE_TIPS, routineDone, routineFor,
+  DAY_TIPS, eveningStart, hourText, median, realWindows, ROUTINE_TIPS, routineDone, routineFor,
   SAFE_SLEEP, SLEEP_SOURCES, sleepStageFor, TIRED_SIGNS, windowState, type RoutineStep, type SleepStage,
 } from './sleep'
 import type { Entry } from './types'
@@ -76,7 +76,7 @@ function WindowCard({ ctx, stage, months, week }: { ctx: Ctx; stage: SleepStage 
     main = (
       <div className="win-now sleeping">
         <span className="win-emoji">😴</span>
-        <div><b>Durmiendo desde las {fmtTime(st.since.toISOString())}</b><span className="muted">{hm(min)} · cuando se despierte, para el cronómetro y se calculará la siguiente ventana.</span></div>
+        <div><b>Durmiendo desde las {fmtTime(st.since.toISOString())}</b><span className="muted">{hm(min)} · al despertar, para el cronómetro</span></div>
       </div>
     )
   } else {
@@ -88,21 +88,20 @@ function WindowCard({ ctx, stage, months, week }: { ctx: Ctx; stage: SleepStage 
       now: { t: st.bedtimeNext ? 'Es la hora de acostarla' : 'Es el momento de dormirla', s: 'Fíjate en sus señales de sueño y acuéstala ya', cls: 'now' },
       late: { t: 'Se está pasando de su ventana', s: 'Puede estar sobrecansada: ambiente tranquilo, poca luz y a dormir cuanto antes', cls: 'late' },
     }[st.phase]
+    const next = `${fmtTime(st.from.toISOString())}–${fmtTime(st.to.toISOString())}`
     main = (
       <>
         <div className={`win-now ${text.cls}`}>
           <span className="win-emoji">{st.phase === 'early' ? '🙂' : st.phase === 'now' ? '🥱' : '😣'}</span>
-          <div><b>{text.t}</b><span className="muted">{text.s}</span></div>
+          <div>
+            <b>{text.t}</b>
+            <span className="muted">{st.bedtimeNext ? 'Acostarla' : 'Dormir'} <b className="ink">{next}</b> · {st.phase === 'early' && st.routineAt ? `rutina ${fmtTime(st.routineAt.toISOString())}` : st.phase === 'early' ? `faltan ${hm((st.from.getTime() - Date.now()) / 60000)}` : `despierta ${hm(st.awake)}`}</span>
+          </div>
         </div>
-        <div className="win-times">
-          <div><small>Despierta desde</small><b>{fmtTime(st.since.toISOString())}</b><small>{hm(st.awake)}</small></div>
-          <div className="hl"><small>{st.bedtimeNext ? 'Acostarla para la noche' : 'Próximo sueño'}</small><b>{fmtTime(st.from.toISOString())} – {fmtTime(st.to.toISOString())}</b><small>{st.bedtimeNext ? `rutina ~${ROUTINE_MIN} min antes` : `ventana de ${hm(stage.wake[0])} a ${hm(stage.wake[1])}`}</small></div>
-        </div>
-        <div className="win-bar" style={{ ['--c' as any]: c }}>
+        <div className="win-bar" style={{ ['--c' as any]: c }} title={text.s} aria-label={text.s}>
           <span className="win-zone" style={{ left: `${at(st.from)}%`, width: `${at(st.to) - at(st.from)}%` }} />
           <span className="win-mark" style={{ left: `${nowPct}%` }} />
         </div>
-        <div className="win-legend muted"><span>Se despertó</span><span><i className="lg-now" /> ahora <i className="lg-zone" /> ventana ideal</span></div>
       </>
     )
   }
@@ -111,22 +110,23 @@ function WindowCard({ ctx, stage, months, week }: { ctx: Ctx; stage: SleepStage 
     <section className="card window-card" style={{ ['--c' as any]: c }}>
       <div className="card-head"><h3>Ventana de sueño</h3><span className="pill accent">{stage.label}</span></div>
       {main}
-      <p className="muted win-stage">
-        A esta edad suele aguantar despierta <b className="ink">{hm(stage.wake[0])} a {hm(stage.wake[1])}</b>, con {stage.naps}
-        {stage.bedtime ? <>, y acostarse entre las <b className="ink">{hourText(stage.bedtime[0])} y las {hourText(stage.bedtime[1])}</b>.</> : '.'}
-        {mine !== null && <> Estos 7 días {name} ha aguantado de media <b className="ink">{hm(mine)}</b>.</>}
-      </p>
-      <SleepGuide stage={stage} months={months} />
+      <SleepGuide stage={stage} months={months} mine={mine} name={name} />
     </section>
   )
 }
 
-function SleepGuide({ stage, months }: { stage: SleepStage | null; months: number | null }) {
+function SleepGuide({ stage, months, mine = null, name = '' }: { stage: SleepStage | null; months: number | null; mine?: number | null; name?: string }) {
   return (
     <details className="guide-toggle">
-      <summary>Señales de sueño, rutinas y consejos</summary>
+      <summary>Señales, rutinas y consejos</summary>
       <div className="guide">
-        {stage && <p className="muted"><b className="ink">{stage.label}.</b> {stage.tip}</p>}
+        {stage && (
+          <p className="muted">
+            A esta edad suele aguantar despierta <b className="ink">{hm(stage.wake[0])} a {hm(stage.wake[1])}</b>, con {stage.naps}
+            {stage.bedtime ? <>, y acostarse entre las <b className="ink">{hourText(stage.bedtime[0])} y las {hourText(stage.bedtime[1])}</b>.</> : '.'}
+            {mine !== null && <> Estos 7 días {name} ha aguantado de media <b className="ink">{hm(mine)}</b>.</>} {stage.tip}
+          </p>
+        )}
         <h4>Señales de que tiene sueño</h4>
         <div className="signs">
           <div><b className="ok-t">Pronto: acuéstala ya</b><ul>{TIRED_SIGNS.early.map((s) => <li key={s}>{s}</li>)}</ul></div>
@@ -154,6 +154,7 @@ function RoutineCard({ ctx, months, done, sleeping }: { ctx: Ctx; months: number
   const [busy, setBusy] = useState<string | null>(null)
   const [err, setErr] = useState<string | null>(null)
   const count = steps.filter((s) => done.has(s.id)).length
+  const last = [...done.values()].sort((a, b) => b.started_at.localeCompare(a.started_at))[0]
 
   async function toggle(s: RoutineStep) {
     setBusy(s.id); setErr(null)
@@ -173,20 +174,19 @@ function RoutineCard({ ctx, months, done, sleeping }: { ctx: Ctx; months: number
 
   return (
     <section className="card routine-card">
-      <div className="card-head"><h3>Rutina de esta noche</h3><span className={count === steps.length ? 'status ok' : 'pill'}>{count} de {steps.length}</span></div>
-      <p className="muted small-top">Marcad cada paso al hacerlo: el otro lo ve al momento en su móvil.</p>
+      <div className="card-head"><h3>Rutina de noche</h3><span className={count === steps.length ? 'status ok' : 'pill'}>{count} de {steps.length}</span></div>
       <div className="routine">
         {steps.map((s, i) => {
           const e = done.get(s.id)
           return (
-            <button key={s.id} className={e ? 'step on' : 'step'} disabled={busy !== null} onClick={() => toggle(s)} style={{ ['--i' as any]: i }}>
-              <span className="step-check">{e ? <Check size={14} strokeWidth={3} /> : i + 1}</span>
-              <span className="step-ic">{s.icon}</span>
-              <span className="step-body"><b>{s.label}</b><small className="muted">{e ? `${fmtTime(e.started_at)}${e.created_by_name ? ` · ${e.created_by_name}` : ''}` : s.hint}</small></span>
+            <button key={s.id} className={e ? 'step on' : 'step'} disabled={busy !== null} onClick={() => toggle(s)} style={{ ['--i' as any]: i }}
+              title={e ? `${fmtTime(e.started_at)}${e.created_by_name ? ` · ${e.created_by_name}` : ''}` : s.hint}>
+              {e ? <Check size={13} strokeWidth={3} /> : <span>{s.icon}</span>}{s.label}
             </button>
           )
         })}
       </div>
+      <p className="muted routine-last">{last ? <>Último: <b className="ink">{last.data.label}</b> · {fmtTime(last.started_at)}{last.created_by_name ? ` · ${last.created_by_name}` : ''}</> : 'Tocad cada paso al hacerlo: el otro lo ve al momento.'}</p>
       {err && <p className="error">{err}</p>}
     </section>
   )
