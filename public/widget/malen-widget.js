@@ -5,7 +5,8 @@
 // Este archivo lo descarga y ejecuta el script «Malen» de Scriptable (ver loader.js),
 // así los arreglos llegan solos sin volver a copiar nada.
 // Instalación: https://wholframian.github.io/Seguimiento-hijas/widget/
-// Parámetro del widget (opcional): el nombre de la hija que quieres ver.
+// Parámetro del widget (opcional): el nombre de la hija que quieres ver,
+// o «agenda» para el calendario del mes con las citas médicas y vacunas.
 
 const APP_URL = 'https://wholframian.github.io/Seguimiento-hijas/'
 const SB_URL = 'https://btobnuevlwnzrlgsspms.supabase.co'
@@ -235,6 +236,150 @@ function build(d, family) {
   return w
 }
 
+// ---------- Agenda del mes (parámetro del widget: «agenda», o «agenda Malen») ----------
+// Muestra el calendario del mes con las citas médicas y vacunas apuntadas en la app
+// (Añadir → Salud → Cita médica o Vacuna, con la fecha de la cita) y las próximas.
+
+const AG = { doctor: new Color('#d9507a'), vaccine: new Color('#2a9d8f') }
+const AG_LABEL = { doctor: 'Cita', vaccine: 'Vacuna' }
+const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
+const DSEM = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb']
+const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1)
+
+async function loadAgenda(s, wanted) {
+  const kids = await rest(s, 'children?select=id,name&order=created_at.asc')
+  const w = (wanted || '').trim().toLowerCase()
+  const kid = w ? kids.find((k) => k.name.toLowerCase() === w) || kids.find((k) => k.name.toLowerCase().startsWith(w)) : null
+  const now = new Date()
+  const from = new Date(now.getFullYear(), now.getMonth(), 1)
+  const to = new Date(now.getFullYear(), now.getMonth() + 4, 1)
+  const rows = await rest(s, 'entries?select=child_id,started_at,data&kind=eq.health&data->>type=in.(doctor,vaccine)' +
+    (kid ? `&child_id=eq.${kid.id}` : '') +
+    `&started_at=gte.${encodeURIComponent(from.toISOString())}&started_at=lt.${encodeURIComponent(to.toISOString())}&order=started_at.asc&limit=200`)
+  const names = Object.fromEntries(kids.map((k) => [k.id, k.name]))
+  const events = rows.map((e) => ({ date: new Date(e.started_at), type: e.data.type, title: e.data.title || '', child: names[e.child_id] }))
+  const today = new Date(); today.setHours(0, 0, 0, 0)
+  return { events, upcoming: events.filter((e) => e.date >= today), showChild: !kid && kids.length > 1, title: kid ? kid.name : '' }
+}
+
+function eventText(e, showChild) {
+  const d = e.date
+  const when = `${DSEM[d.getDay()]} ${d.getDate()} ${MESES[d.getMonth()].slice(0, 3)}`
+  const hour = d.getHours() || d.getMinutes() ? ` · ${hhmm(d.toISOString())}` : ''
+  const what = e.title || AG_LABEL[e.type]
+  return { when: when + hour, what: showChild && e.child ? `${what} · ${e.child}` : what }
+}
+
+function monthGrid(parent, ag, cw, ch, fs) {
+  const now = new Date()
+  const y = now.getFullYear(), m = now.getMonth()
+  const byDay = {}
+  for (const e of ag.events) if (e.date.getMonth() === m && e.date.getFullYear() === y) (byDay[e.date.getDate()] ||= new Set()).add(e.type)
+  const g = parent.addStack()
+  g.layoutVertically()
+  const head = g.addStack()
+  for (const l of ['L', 'M', 'X', 'J', 'V', 'S', 'D']) {
+    const c = head.addStack(); c.size = new Size(cw, fs + 4); c.centerAlignContent()
+    const t = c.addText(l); t.font = Font.semiboldSystemFont(fs - 2); t.textColor = C.sub
+  }
+  const offset = (new Date(y, m, 1).getDay() + 6) % 7
+  const days = new Date(y, m + 1, 0).getDate()
+  let day = 1 - offset
+  while (day <= days) {
+    const r = g.addStack()
+    for (let i = 0; i < 7; i++, day++) {
+      const c = r.addStack(); c.size = new Size(cw, ch); c.layoutVertically(); c.centerAlignContent()
+      if (day < 1 || day > days) continue
+      c.addSpacer()
+      const ph = fs + (fs < 12 ? 4 : 6)
+      const n = c.addStack(); n.size = new Size(Math.min(cw, ph + 8), ph); n.centerAlignContent(); n.cornerRadius = ph / 2
+      const isToday = day === now.getDate()
+      if (isToday) n.backgroundColor = C.accent
+      const t = n.addText(String(day))
+      t.font = isToday || byDay[day] ? Font.boldSystemFont(fs) : Font.systemFont(fs)
+      t.textColor = isToday ? Color.white() : day < now.getDate() ? C.sub : C.text
+      const dots = c.addStack(); dots.size = new Size(cw, 4); dots.centerAlignContent(); dots.spacing = 2
+      for (const k of byDay[day] || []) { const d = dots.addStack(); d.size = new Size(4, 4); d.cornerRadius = 2; d.backgroundColor = AG[k] }
+      c.addSpacer()
+    }
+  }
+}
+
+function eventList(parent, ag, max, fs) {
+  if (!ag.upcoming.length) {
+    const t = parent.addText('Sin citas próximas. Apúntalas en la app: Añadir → Salud → Cita médica o Vacuna, con su fecha.'); t.font = Font.systemFont(fs - 1); t.textColor = C.sub; t.minimumScaleFactor = 0.7
+    return
+  }
+  ag.upcoming.slice(0, max).forEach((e, i) => {
+    if (i) parent.addSpacer(4)
+    const r = parent.addStack(); r.centerAlignContent()
+    const bar = r.addStack(); bar.size = new Size(3, fs * 2 + 4); bar.cornerRadius = 1.5; bar.backgroundColor = AG[e.type]
+    r.addSpacer(6)
+    const col = r.addStack(); col.layoutVertically()
+    const x = eventText(e, ag.showChild)
+    const a = col.addText(x.what); a.font = Font.semiboldSystemFont(fs); a.textColor = C.text; a.lineLimit = 1; a.minimumScaleFactor = 0.7
+    const b = col.addText(x.when); b.font = Font.systemFont(fs - 2); b.textColor = C.sub; b.lineLimit = 1
+  })
+}
+
+function buildAgenda(ag, family) {
+  const w = new ListWidget()
+  w.url = APP_URL
+  w.refreshAfterDate = new Date(Date.now() + 60 * 60000)
+  const now = new Date()
+  const month = `${cap(MESES[now.getMonth()])}${ag.title ? ` · ${ag.title}` : ''}`
+  const next = ag.upcoming[0]
+  if (family === 'accessoryInline') { w.addText(next ? `📅 ${eventText(next, ag.showChild).what}, ${eventText(next).when}` : '📅 Sin citas'); return w }
+  if (family === 'accessoryCircular') {
+    const s = w.addStack(); s.layoutVertically(); s.centerAlignContent()
+    const a = s.addText(next ? DSEM[next.date.getDay()] : '📅'); a.font = Font.systemFont(11); a.centerAlignText()
+    const b = s.addText(next ? String(next.date.getDate()) : '–'); b.font = Font.boldSystemFont(18); b.centerAlignText()
+    return w
+  }
+  if (family === 'accessoryRectangular') {
+    const h = w.addText('📅 Próxima cita'); h.font = Font.semiboldSystemFont(12)
+    if (!next) { w.addText('Ninguna').font = Font.systemFont(13); return w }
+    const x = eventText(next, ag.showChild)
+    const a = w.addText(x.what); a.font = Font.boldSystemFont(14); a.lineLimit = 1; a.minimumScaleFactor = 0.7
+    const b = w.addText(x.when); b.font = Font.systemFont(12); b.lineLimit = 1
+    return w
+  }
+  w.backgroundColor = C.bg
+  if (family === 'small') {
+    w.setPadding(12, 12, 12, 12)
+    header(w, month, true)
+    w.addSpacer(6)
+    eventList(w, ag, 3, 12)
+    w.addSpacer()
+    return w
+  }
+  if (family === 'medium') {
+    w.setPadding(10, 12, 10, 14)
+    const row = w.addStack()
+    const left = row.addStack(); left.layoutVertically()
+    header(left, cap(MESES[now.getMonth()]), true)
+    left.addSpacer(2)
+    monthGrid(left, ag, 21, 18, 10)
+    row.addSpacer(12)
+    const right = row.addStack(); right.layoutVertically()
+    right.addSpacer(2)
+    const t = right.addText('Próximas'); t.font = Font.semiboldSystemFont(12); t.textColor = C.sub
+    right.addSpacer(6)
+    eventList(right, ag, 3, 12)
+    right.addSpacer()
+    return w
+  }
+  // Grande (y extra grande en iPad)
+  w.setPadding(14, 14, 14, 14)
+  header(w, `${month} ${now.getFullYear()}`, false)
+  w.addSpacer(6)
+  monthGrid(w, ag, 44, 31, 14)
+  w.addSpacer(10)
+  eventList(w, ag, 3, 13)
+  w.addSpacer()
+  return w
+}
+
 // ---------- Arranque ----------
 
 function errorWidget(text) {
@@ -282,7 +427,10 @@ async function main() {
   let w
   if (!s) w = errorWidget('Abre Scriptable y toca el script «Malen» una vez para entrar con tu cuenta.')
   else {
-    try { w = build(await load(s, args.widgetParameter), family) }
+    const param = String(args.widgetParameter || '')
+    const agenda = /agenda|calendario|citas/i.test(param)
+    const who = param.replace(/agenda|calendario|citas/ig, '').trim()
+    try { w = agenda ? buildAgenda(await loadAgenda(s, who), family) : build(await load(s, who), family) }
     catch (e) { w = errorWidget(`No se pudo cargar: ${e.message}`) }
   }
   if (config.runsInWidget) Script.setWidget(w)
