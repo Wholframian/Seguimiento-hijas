@@ -765,6 +765,7 @@ export function Settings({ m, kids, refresh }: { m: Membership; kids: Child[]; r
       <h3 className="section">Instalar en el móvil</h3>
       <div className="card">
         <p className="muted"><b>iPhone:</b> abre la app en Safari, pulsa Compartir y luego "Añadir a pantalla de inicio".<br /><b>Android:</b> en Chrome, menú ⋮ y "Instalar aplicación".</p>
+        <p className="muted"><b>Widget para iPhone:</b> la última toma, el sueño y el último pañal en la pantalla de inicio. <a href="./widget/" target="_blank" rel="noopener">Cómo instalarlo</a></p>
       </div>
 
       <button className="link" onClick={() => api.signOut()}>Cerrar sesión ({m.me.display_name})</button>
